@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { clearSessionCookies, fetchBackendAsAdmin, writeSessionCookies } from "@/core/auth/admin-backend-session";
+import { revalidatePublicCacheForBackendWrite } from "@/core/cache/public-cache";
 
 /**
  * BFF upload file media: /api/admin/media/upload → Backend POST /api/v1/media/upload.
@@ -35,6 +36,9 @@ export async function POST(request: NextRequest) {
     } else if (tokens) {
       writeSessionCookies(response, tokens);
     }
+
+    // Ảnh vừa tải lên dùng được ngay cho banner/section trên Site (danh sách media công khai được làm mới).
+    revalidatePublicCacheForBackendWrite("POST", "/media/upload", backendResponse.status);
 
     return response;
   } catch (error) {

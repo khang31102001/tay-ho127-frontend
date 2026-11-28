@@ -21,6 +21,7 @@ export {
   type SlotLink,
 } from "./services/page-slot.service";
 export { BannerSection } from "./components/BannerSection";
+export { PageBlocks } from "./components/PageBlocks";
 export type {
   PublicArticle,
   PublicArticleCategory,

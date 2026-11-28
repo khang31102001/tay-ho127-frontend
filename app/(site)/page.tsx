@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 
 import {
@@ -14,7 +14,7 @@ import {
   toHomeStory,
 } from "@/features/home";
 import { fetchFeaturedMenu } from "@/features/catalog/menu";
-import { BannerSection, type PublicPageSection } from "@/features/content/public";
+import { BannerSection, PageBlocks } from "@/features/content/public";
 // Import thẳng service server-only (không qua barrel — barrel re-export cả UI Admin "use client").
 import { getSiteBrand } from "@/features/organization/brand-profile/services/brand-public.service";
 import { buildMetadata } from "@/features/seo/utils/build-metadata";
@@ -47,25 +47,15 @@ export async function generateMetadata(): Promise<Metadata> {
  *
  * "stats" và "award" cùng nằm trong một khối nền (ExperienceSection): khối hiện ở vị trí ô nào đứng trước.
  * Dữ liệu "Món yêu thích" fetch ở server trước khi render, tránh FavoriteSection (Client Component) tự fetch.
+ * Ô "promotion" là dải ưu đãi toàn màn hình, chỉ hiện ảnh (ảnh ưu đãi đã có sẵn chữ và giá); section banner khác do
+ * Admin thêm (bất kỳ vị trí nào, kể cả trên hero) do PageBlocks vẽ như mọi trang khác, hiện cả chữ/CTA của banner.
  */
-/**
- * Section loại "banner" (Admin → Nội dung → Banner chọn section này) hiện bằng khối banner chung. Ô "promotion" là dải ưu đãi
- * toàn màn hình, chỉ hiện ảnh (ảnh ưu đãi đã có sẵn chữ và giá); section banner khác do Admin thêm hiện cả chữ/CTA của banner.
- */
-function renderBannerSlot(slot: { key: string; section: PublicPageSection }) {
-  if (slot.section.sectionKind !== "banner") {
-    return null;
-  }
-
-  const isPromotion = slot.key === "promotion";
-  return <BannerSection section={slot.section} showText={!isPromotion} size={isPromotion ? "screen" : "banner"} />;
-}
-
 export default async function HomePage() {
   const [slots, brand, favoriteItems] = await Promise.all([listHomeSlots(), getSiteBrand(), fetchFeaturedMenu()]);
   const sectionOf = (key: string) => slots.find((slot) => slot.key === key)?.section;
 
   const heroSection = sectionOf("hero");
+  const promotionSection = sectionOf("promotion");
   const storySection = sectionOf("story");
   const statsSection = sectionOf("stats");
   const awardSection = sectionOf("award");
@@ -77,21 +67,31 @@ export default async function HomePage() {
   const hero = heroSection ? toHomeHero(heroSection) : null;
   const experienceKey = slots.find((slot) => slot.key === "stats" || slot.key === "award")?.key;
 
+  // Ô ưu đãi được Admin kéo lên đầu trang (không còn khối nào hiện phía trên) → chừa chỗ cho Header cố định.
+  const rendersSomething = (slot: (typeof slots)[number]) => {
+    if (slot.key === "hero") return Boolean(hero);
+    if (slot.key === "story") return Boolean(story);
+    return slot.section.sectionKind !== "banner" || slot.section.banners.length > 0;
+  };
+  const isPromotionFirst = slots.find(rendersSomething)?.key === "promotion";
+
   const blockByKey: Record<string, ReactNode> = {
     hero: hero && <TopHero hero={hero} brand={brand} />,
     story: story && <StorySection story={story} />,
     favorites: <FavoriteSection items={favoriteItems} />,
     testimonials: <TestimonialsSection />,
+    promotion: promotionSection?.sectionKind === "banner" && (
+      <BannerSection
+        section={promotionSection}
+        showText={false}
+        size="screen"
+        offsetHeader={isPromotionFirst}
+      />
+    ),
   };
   if (experienceKey) {
     blockByKey[experienceKey] = <ExperienceSection stats={stats} award={award} />;
   }
 
-  return (
-    <>
-      {slots.map((slot) => (
-        <Fragment key={slot.key}>{blockByKey[slot.key] ?? renderBannerSlot(slot)}</Fragment>
-      ))}
-    </>
-  );
+  return <PageBlocks slots={slots} blocks={blockByKey} />;
 }

@@ -9,6 +9,7 @@ import { MediaMultiPicker, MediaPicker } from "@/features/media/components/Media
 
 import { usePageSectionEditor } from "../hooks/usePageSectionEditor";
 import { SECTION_TYPE_OPTIONS, type SectionType } from "../types/page-section.types";
+import { isSharedBlockKind } from "../types/page-templates";
 import { PageSectionItemsField } from "./PageSectionItemsField";
 
 import { AdminSelect } from "@/shared/admin/templates/AdminSelect";
@@ -71,12 +72,18 @@ export function PageSectionEditor({ pageId, id, initialSlotKey }: PageSectionEdi
                 {takenSlotKeys.includes(slot.key) ? " (đã có section)" : ""}
               </option>
             ))}
-            <option value={FREE_SLOT_VALUE}>— Tự do (Site không hiển thị) —</option>
+            {/* Key không thuộc ô nào của trang (vd. "banner-…" tạo từ form Banner): hiện đúng tên thay vì ô đầu tiên. */}
+            {form.sectionKey && !currentSlot && (
+              <option value={form.sectionKey}>Khối dùng chung ({form.sectionKey})</option>
+            )}
+            <option value={FREE_SLOT_VALUE}>— Tự do / khối dùng chung —</option>
           </AdminSelect>
           <span className={hintClassName}>
             {currentSlot
               ? currentSlot.hint
-              : "Section tự do chỉ lưu nội dung, trang Site không đặt nó ở đâu cả."}
+              : isSharedBlockKind(form.sectionType)
+                ? "Khối dùng chung: Site hiện section này đúng vị trí của nó trong danh sách section của trang."
+                : "Section tự do chỉ lưu nội dung, trang Site không đặt nó ở đâu cả (trừ loại Banner — hiện ở mọi trang)."}
           </span>
         </label>
       )}

@@ -4,7 +4,7 @@ import { getPageById } from "@/features/content/pages";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 
 import type { ManagedPageSection } from "../types/page-section.types";
-import { getPageSlotTemplates } from "../types/page-templates";
+import { getPageSlotTemplates, isSharedBlockKind } from "../types/page-templates";
 import {
   deleteSection,
   listSectionsByPageId,
@@ -29,8 +29,14 @@ export function usePageSectionsExplorer({ pageId }: UsePageSectionsExplorerParam
     (slot) => !slot.isCore && !rows.some((row) => row.sectionKey === slot.key),
   );
 
+  /** Tên ô trên trang; khối dùng chung (banner...) không cần ô — Site vẽ đúng vị trí; null = section tự do, Site không hiện. */
   function getSlotLabel(section: ManagedPageSection): string | null {
-    return slotTemplates.find((slot) => slot.key === section.sectionKey)?.label ?? null;
+    const slotLabel = slotTemplates.find((slot) => slot.key === section.sectionKey)?.label;
+    if (slotLabel) {
+      return slotLabel;
+    }
+
+    return isSharedBlockKind(section.sectionType) ? "Khối dùng chung — hiện tại vị trí này" : null;
   }
 
   async function handleDelete(section: ManagedPageSection) {
