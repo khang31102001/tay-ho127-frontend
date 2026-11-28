@@ -15,10 +15,16 @@ export function getMenuSectionAnchorId(sectionId: string): string {
 }
 
 /**
- * Mép trên vùng nhìn mà section được coi là "đang xem": header cố định + hàng nav
- * dính (mobile). Khớp với `scroll-mt-*` của section trong MenuGrid.
+ * Mép dưới của header cố định + hàng nav dính (mobile) — lớn hơn `scroll-mt-*` của
+ * section trong MenuGrid để nhóm vừa bấm tới luôn được tính là "đang xem".
  */
 const ACTIVE_OFFSET_PX = 140;
+
+/**
+ * Thêm phần này của chiều cao màn hình vào mốc: nhóm kế tiếp đã chiếm phần lớn
+ * màn hình thì được tô sáng luôn, không chờ mép trên chạm sát header.
+ */
+const ACTIVE_VIEWPORT_RATIO = 0.25;
 
 /** Sau khi bấm, giữ mục vừa chọn trong lúc trang đang cuộn mượt tới nơi. */
 const CLICK_LOCK_MS = 900;
@@ -37,7 +43,7 @@ export function MenuSectionNav({ sections }: MenuSectionNavProps) {
   const lockUntilRef = useRef(0);
   const listRef = useRef<HTMLUListElement>(null);
 
-  // Theo dõi cuộn: nhóm đang xem = nhóm cuối cùng có mép trên đã qua mốc ACTIVE_OFFSET_PX.
+  // Theo dõi cuộn: nhóm đang xem = nhóm cuối cùng có mép trên đã qua mốc.
   useEffect(() => {
     if (sections.length === 0) return;
 
@@ -47,10 +53,11 @@ export function MenuSectionNav({ sections }: MenuSectionNavProps) {
       frame = 0;
       if (Date.now() < lockUntilRef.current) return;
 
+      const activeLine = ACTIVE_OFFSET_PX + window.innerHeight * ACTIVE_VIEWPORT_RATIO;
       let current = sections[0].id;
       for (const section of sections) {
         const element = document.getElementById(getMenuSectionAnchorId(section.id));
-        if (element && element.getBoundingClientRect().top <= ACTIVE_OFFSET_PX) {
+        if (element && element.getBoundingClientRect().top <= activeLine) {
           current = section.id;
         }
       }
