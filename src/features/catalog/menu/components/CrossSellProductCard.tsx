@@ -80,8 +80,11 @@ export function CrossSellProductCard({ item }: CrossSellProductCardProps) {
         <div className="flex-1" />
 
         <div className="mt-1.5 flex items-center justify-between gap-1.5">
-          <span className="min-w-0 flex-1 truncate text-[13px] font-extrabold text-black">
-            {formatCurrency(item.price)}
+          <span className="min-w-0 flex-1 truncate">
+            <span className="text-[13px] font-extrabold text-black">{formatCurrency(item.price)}</span>
+            {item.oldPrice && (
+              <span className="ml-1 text-[11px] text-[#8a8a8a] line-through">{formatCurrency(item.oldPrice)}</span>
+            )}
           </span>
 
           <button

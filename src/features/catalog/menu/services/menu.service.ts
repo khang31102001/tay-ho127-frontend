@@ -104,6 +104,24 @@ function resolveProductGallery(product: ManagedProduct, mediaById: Map<string, M
   return [resolveThumbnailUrl(product, mediaById) ?? listed[0] ?? DEFAULT_PRODUCT_IMAGE];
 }
 
+/**
+ * Giá hiển thị của một món trong thực đơn. Có "Giá riêng" thấp hơn giá gốc →
+ * bán theo giá riêng, giá gốc thành giá gạch (oldPrice). Giá riêng bằng/cao hơn
+ * giá gốc → chỉ hiện giá riêng. Không có giá riêng → giá gốc + "giá cũ" của sản phẩm.
+ * Giá gạch chỉ giữ khi thực sự cao hơn giá bán. Giỏ hàng dùng `price` (giá riêng).
+ */
+function resolveMenuPrice(
+  priceOverride: number | undefined,
+  product: ManagedProduct,
+): { price: number; oldPrice?: number } {
+  const price = priceOverride ?? product.price;
+  if (priceOverride !== undefined) {
+    return { price, oldPrice: priceOverride < product.price ? product.price : undefined };
+  }
+  const oldPrice = product.oldPrice;
+  return { price, oldPrice: oldPrice !== undefined && oldPrice > price ? oldPrice : undefined };
+}
+
 /** Sản phẩm mà danh mục đã bị xóa (categoryId rỗng) được gom vào nhóm này trên Site. */
 const UNCATEGORIZED_NAME = "Chưa phân loại";
 
@@ -236,8 +254,7 @@ export async function fetchMenuSections(): Promise<MenuSectionData[]> {
           slug: managedProduct.slug,
           name: managedProduct.name,
           category: resolveMenuCategoryBucket(category?.name ?? ""),
-          price: row.priceOverride ?? managedProduct.price,
-          oldPrice: managedProduct.oldPrice,
+          ...resolveMenuPrice(row.priceOverride, managedProduct),
           badge: managedProduct.badge,
           rating: managedProduct.rating ?? 0,
           ratingCount: managedProduct.ratingCount ?? 0,
@@ -279,8 +296,7 @@ export async function fetchFeaturedMenu(): Promise<UiProduct[]> {
       slug: managedProduct.slug,
       name: managedProduct.name,
       category: resolveMenuCategoryBucket(category?.name ?? ""),
-      price: row.priceOverride ?? managedProduct.price,
-      oldPrice: managedProduct.oldPrice,
+      ...resolveMenuPrice(row.priceOverride, managedProduct),
       badge: managedProduct.badge,
       rating: managedProduct.rating ?? 0,
       ratingCount: managedProduct.ratingCount ?? 0,
@@ -320,8 +336,7 @@ export async function fetchCrossSellProducts(): Promise<UiProduct[]> {
       slug: managedProduct.slug,
       name: managedProduct.name,
       category: resolveMenuCategoryBucket(category?.name ?? ""),
-      price: row.priceOverride ?? managedProduct.price,
-      oldPrice: managedProduct.oldPrice,
+      ...resolveMenuPrice(row.priceOverride, managedProduct),
       badge: managedProduct.badge,
       rating: managedProduct.rating ?? 0,
       ratingCount: managedProduct.ratingCount ?? 0,
@@ -391,8 +406,7 @@ export async function getProductDetail(slug: string): Promise<ProductDetailData 
     slug: managedProduct.slug,
     name: managedProduct.name,
     category: categoryBucket,
-    price: currentRow.priceOverride ?? managedProduct.price,
-    oldPrice: managedProduct.oldPrice,
+    ...resolveMenuPrice(currentRow.priceOverride, managedProduct),
     badge: managedProduct.badge,
     rating: managedProduct.rating ?? 0,
     ratingCount: managedProduct.ratingCount ?? 0,
@@ -430,8 +444,7 @@ export async function getProductDetail(slug: string): Promise<ProductDetailData 
       slug: candidate.slug,
       name: candidate.name,
       category: categoryBucket,
-      price: row.priceOverride ?? candidate.price,
-      oldPrice: candidate.oldPrice,
+      ...resolveMenuPrice(row.priceOverride, candidate),
       badge: candidate.badge,
       rating: candidate.rating ?? 0,
       ratingCount: candidate.ratingCount ?? 0,

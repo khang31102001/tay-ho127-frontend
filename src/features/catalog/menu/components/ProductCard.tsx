@@ -8,7 +8,7 @@ import { formatCurrency } from "@/core/utils/format-currency";
 import { UiProduct } from "../types/menu.types";
 import Link from "next/link";
 import { Plus, Star } from "lucide-react";
-import { CATEGORY_BADGE_CLASS } from "../constants/category-badge";
+import { ProductBadge } from "./ProductBadge";
 import { ProtectedProductImage } from "./ProtectedProductImage";
 
 /**
@@ -77,13 +77,10 @@ export function ProductCard({ item, sizes = PRODUCT_GRID_IMAGE_SIZES }: ProductC
           className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
         {item.badge && (
-          <span
-            className={`absolute right-2 top-2 rounded px-1.5 py-1 text-[9px] font-black leading-none text-white md:px-2 md:text-[10px] ${
-              CATEGORY_BADGE_CLASS[item.badge] ?? "bg-brand-red"
-            }`}
-          >
-            {item.badge}
-          </span>
+          <ProductBadge
+            label={item.badge}
+            className="absolute right-2 top-2 rounded px-1.5 py-1 text-[9px] md:px-2 md:text-[10px]"
+          />
         )}
       </Link>
 
