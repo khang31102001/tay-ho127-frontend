@@ -1,6 +1,9 @@
 "use client";
 
-import { MenuCategorySidebar } from "./MenuCategorySidebar";
+import { useMemo } from "react";
+
+import { MenuCategoryFilter } from "./MenuCategoryFilter";
+import { MenuSectionNav, getMenuSectionAnchorId, type MenuSectionNavItem } from "./MenuSectionNav";
 import { MenuSectionSwiper } from "./MenuSectionSwiper";
 import type { MenuSectionData } from "../types/menu.types";
 import { Container } from "@/shared/ui/Container";
@@ -23,6 +26,12 @@ export default function MenuGrid({ sections }: MenuGridProps) {
     handleClearSearch,
     handleCategorySelect,
   } = useMenuGrid(sections);
+
+  // Ổn định tham chiếu: MenuSectionNav đăng ký lại theo dõi cuộn mỗi khi danh sách đổi.
+  const navSections = useMemo<MenuSectionNavItem[]>(
+    () => visibleSections.map((section) => ({ id: section.id, name: section.name, count: section.items.length })),
+    [visibleSections],
+  );
 
   return (
     <section className="relative isolate w-full pb-32 pt-24">
@@ -82,18 +91,24 @@ export default function MenuGrid({ sections }: MenuGridProps) {
           )}
         </div>
 
+        <MenuCategoryFilter
+          categories={categories}
+          activeCategoryId={activeCategoryId}
+          totalCount={totalVisibleItems}
+          onSelect={handleCategorySelect}
+        />
+
         {visibleSections.length > 0 ? (
           <div className="lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-8">
-            <MenuCategorySidebar
-              categories={categories}
-              activeCategoryId={activeCategoryId}
-              totalCount={totalVisibleItems}
-              onSelect={handleCategorySelect}
-            />
+            <MenuSectionNav sections={navSections} />
 
             <div className="min-w-0">
               {visibleSections.map((section) => (
-                <section key={section.id} className="mb-10">
+                <section
+                  key={section.id}
+                  id={getMenuSectionAnchorId(section.id)}
+                  className="mb-10 scroll-mt-[128px] md:scroll-mt-[132px] lg:scroll-mt-[100px]"
+                >
                   <h2 className="mb-3 text-[20px] font-extrabold text-brand-greenDark sm:text-[24px]">
                     {section.name}
                   </h2>

@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from "react";
 import { normalizeText } from "@/core/utils/normalize-text";
 import type { MenuSectionData } from "../types/menu.types";
 
-/** Một mục ở cột lọc danh mục (danh mục cấp 2 của Catalog). */
+/** Một nút ở hàng lọc danh mục dưới ô tìm kiếm (danh mục cấp 2 của Catalog). */
 export interface MenuCategoryOption {
   id: string;
   name: string;
@@ -13,14 +13,14 @@ export interface MenuCategoryOption {
 }
 
 /**
- * Trạng thái trang /thuc-don: mỗi thực đơn (Menu) là một section, cột trái lọc
+ * Trạng thái trang /thuc-don: mỗi thực đơn (Menu) là một section, hàng nút lọc
  * theo danh mục, ô tìm kiếm lọc theo tên món. Section rỗng sau khi lọc bị ẩn.
  */
 export function useMenuGrid(sections: MenuSectionData[]) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
 
-  /* 1. Lọc theo từ khóa (chưa lọc danh mục — để cột trái luôn đếm đúng) */
+  /* 1. Lọc theo từ khóa (chưa lọc danh mục — để hàng lọc luôn đếm đúng) */
   const searchedSections = useMemo<MenuSectionData[]>(() => {
     const keyword = normalizeText(searchTerm);
     if (keyword === "") {
