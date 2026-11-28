@@ -9,6 +9,7 @@ import { RICH_TEXT_CONTENT_CLASS } from "@/shared/ui/rich-text-content";
 import type { ProductDetailData } from "../services/menu.service";
 import { CATEGORY_BADGE_CLASS } from "../constants/category-badge";
 import { ProductActions } from "./ProductActions";
+import { ProductBadge } from "./ProductBadge";
 import { ProductGallery } from "./ProductGallery";
 import { RelatedProducts } from "./RelatedProducts";
 
@@ -52,9 +53,10 @@ export function ProductDetail({ data }: ProductDetailProps) {
             {/* Thông tin + hành động */}
             <div className="flex flex-col">
               {product.badge && (
-                <span className="mb-3 inline-flex w-fit items-center rounded-full border border-brand-line bg-brand-cream px-3 py-1 text-[11px] font-black uppercase tracking-wide text-brand-muted">
-                  {product.badge}
-                </span>
+                <ProductBadge
+                  label={product.badge}
+                  className="mb-3 w-fit rounded-full px-3 py-1.5 text-[11px] uppercase tracking-wide"
+                />
               )}
 
               <h1 className="heading-1 text-brand-ink">{product.name}</h1>
