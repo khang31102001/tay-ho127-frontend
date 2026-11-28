@@ -198,11 +198,11 @@ export function ProductEditor({ id }: ProductEditorProps) {
             </option>
           ))}
 
-          {/* Nhãn gõ tay từ trước, không có trong danh sách: vẫn hiện để không mất dữ liệu khi lưu. */}
+          {/* Nhãn ngoài danh sách (gõ tay cũ / mã seed): vẫn hiện để không tự đổi dữ liệu khi lưu; Site không hiện nhãn này. */}
           {form.badge && !findProductBadge(form.badge) && (
             <option value={form.badge}>
               <BadgeChip label={form.badge} className={LEGACY_PRODUCT_BADGE_CLASS} />
-              <span className="ml-2 text-admin-muted">(nhãn cũ — nên chọn lại)</span>
+              <span className="ml-2 text-admin-muted">(không hiện trên Site — chọn nhãn khác hoặc bỏ nhãn)</span>
             </option>
           )}
         </AdminSelect>

@@ -22,15 +22,13 @@ export const PRODUCT_BADGES: readonly ProductBadgeOption[] = [
   { label: "Khuyên dùng", className: "bg-sky-600 text-white" },
 ];
 
-/** Badge gõ tay từ trước (không có trong danh sách): giữ chữ, tô xám đến khi Admin chọn lại. */
+/**
+ * Badge không có trong danh sách (gõ tay từ trước, hoặc mã loại món "DISH", "ADD_ON"
+ * từ dữ liệu seed): Site ẩn hẳn; chỉ Admin thấy, tô xám để chọn lại hoặc bỏ nhãn.
+ */
 export const LEGACY_PRODUCT_BADGE_CLASS = "bg-gray-500 text-white";
 
 export function findProductBadge(label: string | undefined): ProductBadgeOption | undefined {
   const value = label?.trim();
   return value ? PRODUCT_BADGES.find((badge) => badge.label === value) : undefined;
-}
-
-/** Class màu cho một badge bất kỳ (có trong danh sách → màu riêng, không → xám). */
-export function getProductBadgeClassName(label: string): string {
-  return findProductBadge(label)?.className ?? LEGACY_PRODUCT_BADGE_CLASS;
 }

@@ -1,5 +1,5 @@
 import { cn } from "@/core/utils/cn";
-import { getProductBadgeClassName } from "@/features/catalog/products/constants/product-badges";
+import { findProductBadge } from "@/features/catalog/products/constants/product-badges";
 
 interface ProductBadgeProps {
   label: string;
@@ -8,13 +8,16 @@ interface ProductBadgeProps {
 }
 
 /**
- * Badge (nhãn nổi bật) của món trên Site — màu lấy từ danh sách badge cố định
- * mà Admin chọn trong form Sản phẩm. Không "use client" để Server Component dùng được.
+ * Badge (nhãn nổi bật) của món trên Site — chỉ hiện nhãn có trong danh sách badge
+ * cố định, đúng màu của nhãn đó. Chữ khác (vd. mã loại món "DISH", "ADD_ON" từ dữ
+ * liệu seed) không phải nhãn cho khách xem nên bị ẩn; Admin vẫn thấy để chọn lại.
+ * Không "use client" để Server Component dùng được.
  */
 export function ProductBadge({ label, className }: ProductBadgeProps) {
+  const badge = findProductBadge(label);
+  if (!badge) return null;
+
   return (
-    <span className={cn("inline-block font-black leading-none", getProductBadgeClassName(label), className)}>
-      {label}
-    </span>
+    <span className={cn("inline-block font-black leading-none", badge.className, className)}>{badge.label}</span>
   );
 }
