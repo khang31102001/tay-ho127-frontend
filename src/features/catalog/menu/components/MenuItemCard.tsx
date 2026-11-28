@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCart, useFlyToCart } from "@/features/cart";
 import { formatCurrency } from "@/core/utils/format-currency";
 import type { UiProduct } from "../types/menu.types";
+import { ProductBadge } from "./ProductBadge";
 import { ProtectedProductImage } from "./ProtectedProductImage";
 
 type MenuItemCardProps = {
@@ -50,6 +51,12 @@ export function MenuItemCard({ item }: MenuItemCardProps) {
           sizes="(min-width: 1024px) 220px, (min-width: 640px) 33vw, 50vw"
           className="h-full w-full object-cover"
         />
+        {item.badge && (
+          <ProductBadge
+            label={item.badge}
+            className="absolute left-2 top-2 rounded px-1.5 py-1 text-[10px] sm:px-2 sm:text-[11px]"
+          />
+        )}
       </Link>
 
       <div className="flex flex-1 flex-col px-2.5 pb-2.5 pt-2">

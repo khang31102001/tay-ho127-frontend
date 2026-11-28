@@ -15,13 +15,16 @@ import { Tabs, type TabItem } from "@/shared/ui/Tabs";
 import { SeoFieldsForm, StructuredDataSection } from "@/features/seo";
 
 import { useProductEditor } from "../hooks/useProductEditor";
-import {
-  PRODUCT_BADGE_MAX_LENGTH,
-  PRODUCT_BADGE_SUGGESTIONS,
-  PRODUCT_CONTENT_MAX_WORDS,
-} from "../types/product.types";
+import { PRODUCT_CONTENT_MAX_WORDS } from "../types/product.types";
+import { LEGACY_PRODUCT_BADGE_CLASS, PRODUCT_BADGES, findProductBadge } from "../constants/product-badges";
 
 import { AdminSelect } from "@/shared/admin/templates/AdminSelect";
+
+/** Nhãn màu trong ô chọn badge — cùng màu với badge trên Site. */
+function BadgeChip({ label, className }: { label: string; className: string }) {
+  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-[12px] font-bold ${className}`}>{label}</span>;
+}
+
 type ProductEditorProps = {
   id?: string;
 };
@@ -180,20 +183,29 @@ export function ProductEditor({ id }: ProductEditorProps) {
 
       <label className={adminFieldLabelClassName}>
         Badge — nhãn nổi bật trên Site (tùy chọn)
-        <input
-          type="text"
-          list="product-badge-suggestions"
-          maxLength={PRODUCT_BADGE_MAX_LENGTH}
+        <AdminSelect
           value={form.badge ?? ""}
           onChange={(event) => updateField("badge", event.target.value)}
-          placeholder="Vd. Bán chạy — để trống nếu không cần nhãn"
           className={adminFieldInputClassName}
-        />
-        <datalist id="product-badge-suggestions">
-          {PRODUCT_BADGE_SUGGESTIONS.map((suggestion) => (
-            <option key={suggestion} value={suggestion} />
+        >
+          <option value="">
+            <span className="text-admin-muted">Không có nhãn</span>
+          </option>
+
+          {PRODUCT_BADGES.map((badge) => (
+            <option key={badge.label} value={badge.label}>
+              <BadgeChip label={badge.label} className={badge.className} />
+            </option>
           ))}
-        </datalist>
+
+          {/* Nhãn gõ tay từ trước, không có trong danh sách: vẫn hiện để không mất dữ liệu khi lưu. */}
+          {form.badge && !findProductBadge(form.badge) && (
+            <option value={form.badge}>
+              <BadgeChip label={form.badge} className={LEGACY_PRODUCT_BADGE_CLASS} />
+              <span className="ml-2 text-admin-muted">(nhãn cũ — nên chọn lại)</span>
+            </option>
+          )}
+        </AdminSelect>
       </label>
 
       <label className={adminFieldLabelClassName}>
