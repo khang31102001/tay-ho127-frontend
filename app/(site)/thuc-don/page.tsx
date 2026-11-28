@@ -1,6 +1,6 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
-import { listPageSlots, loadSlotContents, orderBlockKeys } from "@/features/content/public";
+import { PageBlocks, listPageSlots, loadSlotContents } from "@/features/content/public";
 // Import các thành phần trang thực đơn từ feature menu.
 import { MenuHero, MenuGrid, fetchMenuSections } from "@/features/catalog/menu";
 import { buildMetadata } from "@/features/seo/utils/build-metadata";
@@ -27,11 +27,5 @@ export default async function MenuPage() {
     menu: <MenuGrid sections={sections} />,
   };
 
-  return (
-    <>
-      {orderBlockKeys(slots, ["menu"]).map((key) => (
-        <Fragment key={key}>{blockByKey[key]}</Fragment>
-      ))}
-    </>
-  );
+  return <PageBlocks slots={slots} blocks={blockByKey} coreKeys={["menu"]} />;
 }

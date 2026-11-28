@@ -1,7 +1,7 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { AboutMichelin, AboutSignatureDish, AboutTimeline } from "@/features/about";
-import { listPageSlots, loadSlotContents, orderBlockKeys } from "@/features/content/public";
+import { PageBlocks, listPageSlots, loadSlotContents } from "@/features/content/public";
 import { NewsHero } from "@/features/content/news";
 import { getSiteUrl } from "@/core/config/site-url";
 import { site } from "@/core/config/site-data";
@@ -22,7 +22,7 @@ export const metadata = buildMetadata({
 
 /**
  * Trang Giới thiệu = các ô theo thứ tự Admin sắp (Admin → Nội dung → Trang → Giới thiệu → Sections, mã trang
- * "gioi-thieu"). Ô ẩn / chưa có / thiếu tiêu đề thì không hiển thị.
+ * "gioi-thieu"). Ô ẩn / chưa có / thiếu tiêu đề thì không hiển thị. Section banner Admin thêm hiện đúng vị trí (PageBlocks).
  */
 export default async function AboutPage() {
   const slots = await listPageSlots("gioi-thieu");
@@ -59,9 +59,7 @@ export default async function AboutPage() {
   return (
     <>
       <JsonLd data={schemas} />
-      {orderBlockKeys(slots).map((key) => (
-        <Fragment key={key}>{blockByKey[key]}</Fragment>
-      ))}
+      <PageBlocks slots={slots} blocks={blockByKey} />
     </>
   );
 }

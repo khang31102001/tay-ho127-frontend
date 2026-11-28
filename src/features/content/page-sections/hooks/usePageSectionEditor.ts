@@ -97,7 +97,8 @@ export function usePageSectionEditor({ pageId, id, initialSlotKey }: UsePageSect
     const slot = slotTemplates.find((item) => item.key === slotKey);
     setForm((previous) => ({
       ...previous,
-      sectionKey: slot?.key ?? null,
+      // Chọn lại đúng key hiện có (vd. "banner-…" của khối dùng chung, không thuộc ô nào) thì giữ nguyên.
+      sectionKey: slot?.key ?? (slotKey !== null && slotKey === previous.sectionKey ? slotKey : null),
       sectionType: slot?.sectionType ?? previous.sectionType,
     }));
   }

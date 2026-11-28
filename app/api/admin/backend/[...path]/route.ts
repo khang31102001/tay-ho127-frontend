@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { clearSessionCookies, fetchBackendAsAdmin, writeSessionCookies } from "@/core/auth/admin-backend-session";
+import { revalidatePublicCacheForBackendWrite } from "@/core/cache/public-cache";
 
 /**
  * BFF proxy duy nhất của Admin Portal: /api/admin/backend/<path>?<query>
@@ -34,6 +35,9 @@ async function proxy(request: NextRequest, { params }: RouteContext) {
     } else if (tokens) {
       writeSessionCookies(response, tokens);
     }
+
+    // Admin lưu trang/section/banner/media thành công → Site thấy ngay (không chờ cache 60 giây).
+    revalidatePublicCacheForBackendWrite(request.method, path, backendResponse.status);
 
     return response;
   } catch (error) {

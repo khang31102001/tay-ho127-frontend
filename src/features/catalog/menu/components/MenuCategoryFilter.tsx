@@ -2,7 +2,7 @@
 
 import type { MenuCategoryOption } from "../hooks/useMenuGrid";
 
-interface MenuCategorySidebarProps {
+interface MenuCategoryFilterProps {
   categories: MenuCategoryOption[];
   /** null = "Tất cả". */
   activeCategoryId: string | null;
@@ -11,30 +11,19 @@ interface MenuCategorySidebarProps {
 }
 
 /**
- * Bộ lọc danh mục của /thuc-don. Desktop: cột dọc sticky bên trái.
- * Mobile: hàng chip cuộn ngang sticky dưới header (cùng một danh sách, đổi bố cục bằng CSS).
+ * Bộ lọc danh mục của /thuc-don: hàng nút nằm ngay dưới ô tìm kiếm (mọi màn hình).
+ * Mobile cuộn ngang; desktop tự xuống dòng. Điều hướng giữa các nhóm thực đơn là
+ * việc của `MenuSectionNav` (cột trái), không phải bộ lọc này.
  */
-export function MenuCategorySidebar({
-  categories,
-  activeCategoryId,
-  totalCount,
-  onSelect,
-}: MenuCategorySidebarProps) {
+export function MenuCategoryFilter({ categories, activeCategoryId, totalCount, onSelect }: MenuCategoryFilterProps) {
   const options: { id: string | null; name: string; count: number }[] = [
     { id: null, name: "Tất cả", count: totalCount },
     ...categories,
   ];
 
   return (
-    <nav
-      aria-label="Danh mục món"
-      className="sticky top-[64px] z-30 -mx-4 mb-6 bg-brand-cream/95 px-4 py-2 backdrop-blur md:top-[68px] lg:top-[92px] lg:z-10 lg:mx-0 lg:mb-0 lg:self-start lg:rounded-md lg:border lg:border-brand-red/40 lg:bg-white lg:p-3 lg:backdrop-blur-none"
-    >
-      <p className="mb-2 hidden text-[13px] font-extrabold uppercase tracking-wide text-brand-greenDark lg:block">
-        Danh mục
-      </p>
-
-      <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] lg:flex-col lg:gap-1.5 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
+    <div role="group" aria-label="Lọc theo danh mục" className="-mx-4 mb-6 px-4 sm:mx-0 sm:px-0">
+      <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
         {options.map((option) => {
           const isActive = option.id === activeCategoryId;
 
@@ -44,7 +33,7 @@ export function MenuCategorySidebar({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => onSelect(option.id)}
-                className={`flex w-full items-center justify-between gap-3 rounded-md border px-3 py-1.5 text-left text-[13px] font-bold transition active:scale-95 ${
+                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-[13px] font-bold transition active:scale-95 ${
                   isActive
                     ? "border-brand-red bg-brand-red text-white"
                     : "border-brand-red/50 bg-white text-brand-red hover:bg-brand-red/5"
@@ -59,6 +48,6 @@ export function MenuCategorySidebar({
           );
         })}
       </ul>
-    </nav>
+    </div>
   );
 }

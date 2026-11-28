@@ -131,6 +131,17 @@ export const PAGE_SLOT_TEMPLATES: Record<string, PageSlotTemplate[]> = {
   ],
 };
 
+/**
+ * Khối DÙNG CHUNG: loại section mà MỌI trang Site đều vẽ được, ở đúng vị trí Admin đặt, không cần khai báo ô trong
+ * PAGE_SLOT_TEMPLATES — thêm bao nhiêu cũng được (mỗi section một khối). Bộ vẽ: features/content/public/components/
+ * PageBlocks.tsx. Thêm loại mới = thêm vào đây + renderer trong features/content/public/components/shared-blocks.tsx.
+ */
+export const SHARED_BLOCK_KINDS: readonly SectionType[] = ["banner"];
+
+export function isSharedBlockKind(sectionType: string): boolean {
+  return (SHARED_BLOCK_KINDS as readonly string[]).includes(sectionType);
+}
+
 /** Ô của trang theo mã trang; trang không có mã / không có template → rỗng (chỉ có section tự do). */
 export function getPageSlotTemplates(pageKey: string | null | undefined): PageSlotTemplate[] {
   return pageKey ? (PAGE_SLOT_TEMPLATES[pageKey] ?? []) : [];

@@ -37,6 +37,84 @@ function SearchBox({
 }
 
 /**
+ * Giá gốc cạnh ô "Giá riêng": luôn cho thấy giá gốc để khỏi phải nhập lại.
+ * Giá riêng thấp hơn → gạch giá gốc + nhãn "−x%" (Site cũng hiện giá gốc gạch);
+ * cao hơn → nhãn cảnh báo (Site chỉ hiện giá riêng).
+ */
+function PriceOverrideSummary({ basePrice, priceOverride }: { basePrice: number; priceOverride?: number }) {
+  const hasOverride = priceOverride !== undefined && priceOverride !== basePrice;
+  const isDiscount = hasOverride && priceOverride < basePrice;
+  const discountPercent = isDiscount && basePrice > 0 ? Math.round(((basePrice - priceOverride) / basePrice) * 100) : 0;
+
+  return (
+    <span className="flex items-center gap-2 text-[12px]">
+      <span className={cn("text-brand-muted", isDiscount && "line-through")}>Gốc: {formatCurrency(basePrice)}</span>
+
+      {isDiscount && (
+        <span className="rounded-full bg-brand-red/10 px-2 py-0.5 font-bold text-brand-red">
+          {discountPercent > 0 ? `Giá riêng −${discountPercent}%` : "Giá riêng"}
+        </span>
+      )}
+      {hasOverride && !isDiscount && (
+        <span className="rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-700">Cao hơn giá gốc</span>
+      )}
+    </span>
+  );
+}
+
+/**
+ * Ô số thứ tự (1…total) của một món: gõ số rồi Enter / rời ô để chuyển món tới
+ * đúng vị trí đó — các món khác tự dồn. Giữ bản nháp cục bộ để gõ dở (vd. ô trống)
+ * không làm nhảy danh sách.
+ */
+function PositionInput({
+  position,
+  total,
+  label,
+  onCommit,
+}: {
+  position: number;
+  total: number;
+  label: string;
+  onCommit: (position: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  function commit() {
+    if (draft === null) return;
+    const value = Math.round(Number(draft));
+    setDraft(null);
+    if (draft.trim() === "" || !Number.isFinite(value)) return;
+    const target = Math.min(Math.max(value, 1), total);
+    if (target !== position) onCommit(target);
+  }
+
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={1}
+      max={total}
+      value={draft ?? position}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          commit();
+        } else if (event.key === "Escape") {
+          setDraft(null);
+        }
+      }}
+      onFocus={(event) => event.target.select()}
+      aria-label={label}
+      title="Số thứ tự hiển thị — gõ số rồi Enter để chuyển món"
+      className="h-8 w-12 shrink-0 rounded-lg border border-brand-line px-1 text-center text-[13px] font-bold text-brand-greenDark outline-none transition [appearance:textfield] focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+    />
+  );
+}
+
+/**
  * Chọn sản phẩm cho 1 thực đơn (layout 2 cột) — có vùng lưu/hủy riêng, độc lập
  * với form thông tin thực đơn phía trên. Thứ tự bên phải = thứ tự hiển thị (sortOrder).
  */
@@ -199,6 +277,13 @@ export function MenuProductsPicker({ menuId }: MenuProductsPickerProps) {
                       </span>
                     )}
 
+                    <PositionInput
+                      position={index + 1}
+                      total={selectedCount}
+                      label={`Số thứ tự của ${product?.name ?? "sản phẩm"}`}
+                      onCommit={(position) => moveProduct(index, position - 1)}
+                    />
+
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] font-bold text-brand-ink">
                         {product?.name ?? "Sản phẩm không còn tồn tại"}
@@ -230,10 +315,12 @@ export function MenuProductsPicker({ menuId }: MenuProductsPickerProps) {
                             priceOverride: event.target.value === "" ? undefined : Number(event.target.value),
                           })
                         }
-                        placeholder={product ? `Gốc: ${formatCurrency(product.price)}` : "Giá gốc"}
+                        placeholder="Trống = giá gốc"
                         className="h-8 w-36 rounded-lg border border-brand-line px-2 text-[13px] font-normal outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
                       />
                     </label>
+
+                    {product && <PriceOverrideSummary basePrice={product.price} priceOverride={entry.priceOverride} />}
 
                     <label className="flex items-center gap-2 text-[12px] font-bold text-brand-greenDark">
                       <input
