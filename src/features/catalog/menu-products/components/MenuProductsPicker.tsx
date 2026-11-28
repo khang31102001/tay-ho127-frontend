@@ -37,6 +37,32 @@ function SearchBox({
 }
 
 /**
+ * Giá gốc cạnh ô "Giá riêng": luôn cho thấy giá gốc để khỏi phải nhập lại.
+ * Giá riêng thấp hơn → gạch giá gốc + nhãn "−x%" (Site cũng hiện giá gốc gạch);
+ * cao hơn → nhãn cảnh báo (Site chỉ hiện giá riêng).
+ */
+function PriceOverrideSummary({ basePrice, priceOverride }: { basePrice: number; priceOverride?: number }) {
+  const hasOverride = priceOverride !== undefined && priceOverride !== basePrice;
+  const isDiscount = hasOverride && priceOverride < basePrice;
+  const discountPercent = isDiscount && basePrice > 0 ? Math.round(((basePrice - priceOverride) / basePrice) * 100) : 0;
+
+  return (
+    <span className="flex items-center gap-2 text-[12px]">
+      <span className={cn("text-brand-muted", isDiscount && "line-through")}>Gốc: {formatCurrency(basePrice)}</span>
+
+      {isDiscount && (
+        <span className="rounded-full bg-brand-red/10 px-2 py-0.5 font-bold text-brand-red">
+          {discountPercent > 0 ? `Giá riêng −${discountPercent}%` : "Giá riêng"}
+        </span>
+      )}
+      {hasOverride && !isDiscount && (
+        <span className="rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-700">Cao hơn giá gốc</span>
+      )}
+    </span>
+  );
+}
+
+/**
  * Ô số thứ tự (1…total) của một món: gõ số rồi Enter / rời ô để chuyển món tới
  * đúng vị trí đó — các món khác tự dồn. Giữ bản nháp cục bộ để gõ dở (vd. ô trống)
  * không làm nhảy danh sách.
@@ -289,10 +315,12 @@ export function MenuProductsPicker({ menuId }: MenuProductsPickerProps) {
                             priceOverride: event.target.value === "" ? undefined : Number(event.target.value),
                           })
                         }
-                        placeholder={product ? `Gốc: ${formatCurrency(product.price)}` : "Giá gốc"}
+                        placeholder="Trống = giá gốc"
                         className="h-8 w-36 rounded-lg border border-brand-line px-2 text-[13px] font-normal outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
                       />
                     </label>
+
+                    {product && <PriceOverrideSummary basePrice={product.price} priceOverride={entry.priceOverride} />}
 
                     <label className="flex items-center gap-2 text-[12px] font-bold text-brand-greenDark">
                       <input

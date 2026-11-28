@@ -60,8 +60,13 @@ export function MenuItemCard({ item }: MenuItemCardProps) {
         <div className="flex-1" />
 
         <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="text-[15px] font-extrabold text-black sm:text-[16px]">
-            {formatCurrency(item.price)}
+          <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+            <span className="text-[15px] font-extrabold text-black sm:text-[16px]">{formatCurrency(item.price)}</span>
+            {item.oldPrice && (
+              <span className="text-[12px] text-[#8a8a8a] line-through sm:text-[13px]">
+                {formatCurrency(item.oldPrice)}
+              </span>
+            )}
           </span>
           <button
             type="button"
