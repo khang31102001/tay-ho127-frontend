@@ -1,8 +1,8 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 
 import { fetchFeaturedMenu } from "@/features/catalog/menu";
-import { listPageSlots, loadSlotContents, orderBlockKeys } from "@/features/content/public";
+import { PageBlocks, listPageSlots, loadSlotContents } from "@/features/content/public";
 import {
   ContactFaq,
   ContactFeaturedDishes,
@@ -108,9 +108,7 @@ export default async function ContactPage() {
   return (
     <>
       <JsonLd data={schemas} />
-      {orderBlockKeys(slots, ["contact-info"]).map((key) => (
-        <Fragment key={key}>{blockByKey[key]}</Fragment>
-      ))}
+      <PageBlocks slots={slots} blocks={blockByKey} coreKeys={["contact-info"]} />
     </>
   );
 }

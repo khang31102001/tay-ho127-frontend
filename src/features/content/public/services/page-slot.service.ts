@@ -2,6 +2,7 @@
 // Import thẳng service media (không qua barrel) — barrel features/media re-export cả UI Admin.
 import { listMedia } from "@/features/media/services/public-media.service";
 import type { ManagedMedia } from "@/features/media/types/media.types";
+import { isSharedBlockKind } from "@/features/content/page-sections/types/page-templates";
 
 import type { PublicPageSection } from "../types/public-content.types";
 import { listPublishedPageSections } from "./public-content.service";
@@ -43,7 +44,8 @@ export type SlotContent = {
 
 /**
  * Các ô của trang `pageKey` ("home", "gioi-thieu"...) theo thứ tự Admin sắp. Section ẩn (Backend không trả), section
- * tự do (không key) và key trùng (giữ cái đầu) bị bỏ. Rỗng khi trang chưa có / chưa xuất bản.
+ * tự do (không key) và key trùng (giữ cái đầu) bị bỏ — trừ khối dùng chung (banner...): section không key vẫn được
+ * giữ với key `section-<id>` để hiện đúng vị trí. Rỗng khi trang chưa có / chưa xuất bản.
  * `legacyKeyByKind`: nhận diện theo loại khi Backend chưa trả `sectionKey` (bản trước migration AddPageSectionKey).
  */
 export async function listPageSlots(pageKey: string, legacyKeyByKind: Record<string, string> = {}): Promise<PageSlot[]> {
@@ -51,7 +53,10 @@ export async function listPageSlots(pageKey: string, legacyKeyByKind: Record<str
   const seenKeys = new Set<string>();
 
   return sections.flatMap((section) => {
-    const key = section.sectionKey ?? legacyKeyByKind[section.sectionKind];
+    const key =
+      section.sectionKey ??
+      legacyKeyByKind[section.sectionKind] ??
+      (isSharedBlockKind(section.sectionKind) ? `section-${section.id}` : undefined);
     if (!key || seenKeys.has(key)) {
       return [];
     }

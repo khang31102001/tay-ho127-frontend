@@ -7,7 +7,11 @@ import { AdminSelect } from "@/shared/admin/templates/AdminSelect";
 import { adminButtonClassName, adminFieldInputClassName, adminFieldLabelClassName } from "@/shared/admin/templates/formFieldClassName";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
 import { listPages } from "@/features/content/pages/services/page.service";
-import { createSection, listSectionsByPageId } from "@/features/content/page-sections/services/page-section.service";
+import {
+  createSection,
+  listSectionsByPageId,
+  reorderSections,
+} from "@/features/content/page-sections/services/page-section.service";
 import type { ManagedPageSection } from "@/features/content/page-sections/types/page-section.types";
 
 import type { BannerSectionRef } from "../types/banner.types";
@@ -42,6 +46,7 @@ export function BannerSectionPicker({ selected, onChange }: BannerSectionPickerP
 
   const [isCreating, setIsCreating] = useState(false);
   const [newName, setNewName] = useState("");
+  const [newPosition, setNewPosition] = useState<"top" | "bottom">("top");
   const [isSavingNew, setIsSavingNew] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
@@ -73,6 +78,11 @@ export function BannerSectionPicker({ selected, onChange }: BannerSectionPickerP
         galleryMediaIds: [],
         items: [],
       });
+      if (newPosition === "top") {
+        // Đưa lên đầu trang (trên hero) ngay khi tạo — Backend đánh lại thứ tự cả trang trong 1 transaction.
+        const ordered = [...siblings].sort((a, b) => a.displayOrder - b.displayOrder).map((section) => section.id);
+        await reorderSections(pageId, [created.id, ...ordered]);
+      }
       await sections.reload();
       onChange([...selected, toRef(created)]);
       setIsCreating(false);
@@ -173,6 +183,15 @@ export function BannerSectionPicker({ selected, onChange }: BannerSectionPickerP
                   placeholder="Tên section (vd. Ưu đãi cuối trang)"
                   className={`${adminFieldInputClassName} mt-0`}
                 />
+                <AdminSelect
+                  value={newPosition}
+                  onChange={(event) => setNewPosition(event.target.value as "top" | "bottom")}
+                  aria-label="Vị trí section mới"
+                  className={`${adminFieldInputClassName} mt-0 w-auto`}
+                >
+                  <option value="top">Đầu trang</option>
+                  <option value="bottom">Cuối trang</option>
+                </AdminSelect>
                 <button type="button" disabled={isSavingNew} onClick={handleCreate} className={adminButtonClassName.primary}>
                   {isSavingNew ? "Đang tạo..." : "Tạo"}
                 </button>
@@ -181,7 +200,7 @@ export function BannerSectionPicker({ selected, onChange }: BannerSectionPickerP
                 </button>
               </div>
               <p className="text-admin-xs text-admin-textSecondary">
-                Section mới nằm cuối trang; đổi vị trí ở Nội dung → Page → Sections.
+                Site hiện banner đúng vị trí này trên mọi trang; đổi vị trí sau ở Nội dung → Trang → Sections.
               </p>
               {createError && <p className="text-admin-xs text-admin-dangerText">{createError}</p>}
             </div>

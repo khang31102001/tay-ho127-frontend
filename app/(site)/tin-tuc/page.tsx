@@ -1,6 +1,6 @@
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
-import { listPageSlots, loadSlotContents, orderBlockKeys } from "@/features/content/public";
+import { PageBlocks, listPageSlots, loadSlotContents } from "@/features/content/public";
 import { Container } from "@/shared/ui/Container";
 import {
   NewsArticleCollection,
@@ -79,11 +79,5 @@ export default async function NewsPage() {
     ),
   };
 
-  return (
-    <>
-      {orderBlockKeys(slots, ["articles"]).map((key) => (
-        <Fragment key={key}>{blockByKey[key]}</Fragment>
-      ))}
-    </>
-  );
+  return <PageBlocks slots={slots} blocks={blockByKey} coreKeys={["articles"]} />;
 }
