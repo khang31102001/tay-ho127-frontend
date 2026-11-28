@@ -1,4 +1,5 @@
 import { fetchBackend } from "@/core/auth/backend-fetch";
+import { PUBLIC_CONTENT_CACHE_TAG } from "@/core/cache/cache-tags";
 
 import type {
   PublicArticle,
@@ -19,7 +20,7 @@ import {
  * Nội dung đang công khai cho Customer Site — Backend GET /api/v1/content/public/*
  * (không cần đăng nhập, chỉ trả bài ĐÃ XUẤT BẢN). SERVER-ONLY: các hàm dưới chạy
  * trong Server Component/route (gọi thẳng Backend, cache 60 giây: Admin sửa → Site
- * thấy trong tối đa 60 giây). Quản lý (thêm/sửa/xóa) là việc của Admin:
+ * thấy ngay nhờ BFF Admin làm mới tag "public-content", tối đa 60 giây nếu không qua BFF). Quản lý (thêm/sửa/xóa) là việc của Admin:
  * features/articles|article-categories|article-tags.
  *
  * Backend lỗi/không kết nối được → danh sách rỗng / null (Site hiện "chưa có bài
@@ -38,7 +39,7 @@ const PUBLIC_ARTICLES_PAGE_SIZE = 200;
 const EMPTY_TAXONOMY: PublicTaxonomy = { categories: [], tags: [] };
 
 async function getJson<T>(path: string): Promise<T | null> {
-  const response = await fetchBackend(path, { next: { revalidate: PUBLIC_CONTENT_REVALIDATE_SECONDS } });
+  const response = await fetchBackend(path, { next: { revalidate: PUBLIC_CONTENT_REVALIDATE_SECONDS, tags: [PUBLIC_CONTENT_CACHE_TAG] } });
 
   if (response.status === 404) {
     return null;
@@ -116,7 +117,7 @@ export async function listPublishedPages(): Promise<PublicPage[]> {
   try {
     const response =
       typeof window === "undefined"
-        ? await fetchBackend("/content/public/pages", { next: { revalidate: PUBLIC_CONTENT_REVALIDATE_SECONDS } })
+        ? await fetchBackend("/content/public/pages", { next: { revalidate: PUBLIC_CONTENT_REVALIDATE_SECONDS, tags: [PUBLIC_CONTENT_CACHE_TAG] } })
         : await fetch("/api/content/public/pages");
 
     if (!response.ok) {

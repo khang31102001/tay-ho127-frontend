@@ -1,5 +1,6 @@
 import { fetchBackend } from "@/core/auth/backend-fetch";
 import { isNextImageCompatibleUrl } from "@/core/config/image-hosts";
+import { PUBLIC_MEDIA_CACHE_TAG } from "@/core/cache/cache-tags";
 
 import { SEED_MEDIA } from "../mocks/media.mock";
 import type { ManagedMedia, MediaType } from "../types/media.types";
@@ -48,7 +49,7 @@ async function fetchBackendPublicMedia(): Promise<PublicMediaDto[]> {
   // Server Component gọi thẳng Backend (có cache); trình duyệt đi qua Route Handler công khai.
   const response =
     typeof window === "undefined"
-      ? await fetchBackend("/media/public?pageSize=200", { next: { revalidate: PUBLIC_MEDIA_REVALIDATE_SECONDS } })
+      ? await fetchBackend("/media/public?pageSize=200", { next: { revalidate: PUBLIC_MEDIA_REVALIDATE_SECONDS, tags: [PUBLIC_MEDIA_CACHE_TAG] } })
       : await fetch("/api/media/public");
 
   if (!response.ok) {

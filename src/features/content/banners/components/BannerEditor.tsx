@@ -144,6 +144,9 @@ export function BannerEditor({ id }: BannerEditorProps) {
       </AdminCollapsibleSection>
 
       <AdminCollapsibleSection title="2. Chữ và nút bấm" summary={summarizeText(form)}>
+        <p className="mb-3 text-admin-sm text-admin-textSecondary">
+          Chữ và nút hiện đè lên ảnh. Ảnh đã có sẵn chữ (ảnh ưu đãi thiết kế sẵn) thì để trống các ô này.
+        </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={adminFieldLabelClassName}>
             Tiêu đề (tùy chọn)
