@@ -37,6 +37,58 @@ function SearchBox({
 }
 
 /**
+ * Ô số thứ tự (1…total) của một món: gõ số rồi Enter / rời ô để chuyển món tới
+ * đúng vị trí đó — các món khác tự dồn. Giữ bản nháp cục bộ để gõ dở (vd. ô trống)
+ * không làm nhảy danh sách.
+ */
+function PositionInput({
+  position,
+  total,
+  label,
+  onCommit,
+}: {
+  position: number;
+  total: number;
+  label: string;
+  onCommit: (position: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  function commit() {
+    if (draft === null) return;
+    const value = Math.round(Number(draft));
+    setDraft(null);
+    if (draft.trim() === "" || !Number.isFinite(value)) return;
+    const target = Math.min(Math.max(value, 1), total);
+    if (target !== position) onCommit(target);
+  }
+
+  return (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={1}
+      max={total}
+      value={draft ?? position}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          commit();
+        } else if (event.key === "Escape") {
+          setDraft(null);
+        }
+      }}
+      onFocus={(event) => event.target.select()}
+      aria-label={label}
+      title="Số thứ tự hiển thị — gõ số rồi Enter để chuyển món"
+      className="h-8 w-12 shrink-0 rounded-lg border border-brand-line px-1 text-center text-[13px] font-bold text-brand-greenDark outline-none transition [appearance:textfield] focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+    />
+  );
+}
+
+/**
  * Chọn sản phẩm cho 1 thực đơn (layout 2 cột) — có vùng lưu/hủy riêng, độc lập
  * với form thông tin thực đơn phía trên. Thứ tự bên phải = thứ tự hiển thị (sortOrder).
  */
@@ -198,6 +250,13 @@ export function MenuProductsPicker({ menuId }: MenuProductsPickerProps) {
                         <GripVertical className="size-4 text-brand-muted" />
                       </span>
                     )}
+
+                    <PositionInput
+                      position={index + 1}
+                      total={selectedCount}
+                      label={`Số thứ tự của ${product?.name ?? "sản phẩm"}`}
+                      onCommit={(position) => moveProduct(index, position - 1)}
+                    />
 
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] font-bold text-brand-ink">
