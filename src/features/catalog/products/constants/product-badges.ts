@@ -1,5 +1,5 @@
 /**
- * Danh sách badge (nhãn nổi bật) cố định của sản phẩm — Admin chỉ chọn từ đây,
+ * Danh sách 10 badge (nhãn nổi bật, tiếng Việt) cố định của sản phẩm — Admin chỉ chọn từ đây,
  * mỗi nhãn một màu, Site tô đúng màu đó. Backend vẫn lưu badge dạng chữ
  * (`Product.Badge`, tối đa 64 ký tự) nên thêm/đổi nhãn chỉ cần sửa file này.
  *
@@ -15,11 +15,18 @@ export type ProductBadgeOption = {
   className: string;
 };
 
+/** Nhãn marketing cho khách xem — thứ tự này là thứ tự trong ô chọn của Admin. */
 export const PRODUCT_BADGES: readonly ProductBadgeOption[] = [
   { label: "Bán chạy", className: "bg-red-600 text-white" },
   { label: "Mới", className: "bg-emerald-600 text-white" },
   { label: "Đặc biệt", className: "bg-orange-500 text-white" },
   { label: "Khuyên dùng", className: "bg-sky-600 text-white" },
+  { label: "Khuyến mãi", className: "bg-pink-600 text-white" },
+  { label: "Combo tiết kiệm", className: "bg-violet-600 text-white" },
+  { label: "Đặc sản", className: "bg-amber-700 text-white" },
+  { label: "Món chay", className: "bg-lime-700 text-white" },
+  { label: "Theo mùa", className: "bg-teal-600 text-white" },
+  { label: "Số lượng có hạn", className: "bg-slate-700 text-white" },
 ];
 
 /**
