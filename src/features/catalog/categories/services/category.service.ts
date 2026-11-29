@@ -57,6 +57,14 @@ export async function updateCategory(id: string, payload: Omit<ManagedCategory, 
   return toManagedCategory(await adminApi.put<CategoryDto>(`/catalog/categories/${id}`, toRequest(payload)));
 }
 
+/**
+ * Kéo-thả: chốt thứ tự các danh mục cùng cha `parentId` (null = cấp gốc) — Backend đánh lại sortOrder
+ * 1..n theo đúng thứ tự `orderedIds`, trong một lần lưu.
+ */
+export function reorderCategories(parentId: string | null, orderedIds: string[]): Promise<void> {
+  return adminApi.put<void>("/catalog/categories/reorder", { parentId, orderedIds });
+}
+
 export type CategoryDeleteImpact = { childCount: number; productCount: number };
 
 /** Xóa danh mục không bị chặn: con dời lên cấp trên, sản phẩm thành "chưa phân loại". */

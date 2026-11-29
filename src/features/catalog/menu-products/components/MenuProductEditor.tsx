@@ -4,6 +4,7 @@ import { DataEditor } from "@/shared/admin/templates/DataEditor/DataEditor";
 import {
   adminFieldInputClassName,
   adminFieldLabelClassName,
+  adminPriceInputClassName,
 } from "@/shared/admin/templates/formFieldClassName";
 import { useAdminAuth } from "@/features/admin-auth";
 import { formatCurrency } from "@/core/utils/format-currency";
@@ -11,6 +12,7 @@ import { formatCurrency } from "@/core/utils/format-currency";
 import { useMenuProductEditor } from "../hooks/useMenuProductEditor";
 
 import { AdminSelect } from "@/shared/admin/templates/AdminSelect";
+import { PriceInput } from "@/shared/admin/templates/PriceInput";
 type MenuProductEditorProps = {
   id?: string;
 };
@@ -91,17 +93,12 @@ export function MenuProductEditor({ id }: MenuProductEditorProps) {
             — để trống dùng giá gốc: {formatCurrency(selectedProduct.price)}
           </span>
         )}
-        <input
-          type="number"
-          min={0}
-          value={form.priceOverride ?? ""}
-          onChange={(event) =>
-            updateField(
-              "priceOverride",
-              event.target.value === "" ? undefined : Number(event.target.value),
-            )
-          }
-          className={adminFieldInputClassName}
+        <PriceInput
+          value={form.priceOverride}
+          onValueChange={(price) => updateField("priceOverride", price)}
+          placeholder="Trống = giá gốc"
+          wrapperClassName="mt-1.5"
+          className={adminPriceInputClassName}
         />
       </label>
 

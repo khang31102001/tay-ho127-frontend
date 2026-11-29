@@ -83,6 +83,8 @@ export type UiProduct = {
   price: number;
   oldPrice?: number;
   badge?: string;
+  /** Khóa màu nhãn (xem product-badges.ts). */
+  badgeColor?: string;
   rating: number;
   ratingCount: number;
   image: string;

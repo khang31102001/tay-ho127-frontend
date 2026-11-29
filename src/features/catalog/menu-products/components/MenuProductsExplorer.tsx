@@ -1,13 +1,28 @@
 "use client";
 
-import { DataExplorer, type DataExplorerColumn } from "@/shared/admin/templates/DataExplorer/DataExplorer";
+import Link from "next/link";
+import { ArrowUpDown } from "lucide-react";
+
+import {
+  DataExplorer,
+  DataExplorerFilterSelect,
+  type DataExplorerColumn,
+} from "@/shared/admin/templates/DataExplorer/DataExplorer";
+import { adminButtonClassName } from "@/shared/admin/templates/formFieldClassName";
 import { useAdminAuth } from "@/features/admin-auth";
 import { formatCurrency } from "@/core/utils/format-currency";
 
-import { useMenuProductsExplorer } from "../hooks/useMenuProductsExplorer";
+import { ALL_MENUS, useMenuProductsExplorer } from "../hooks/useMenuProductsExplorer";
 import type { ManagedMenuProductRow } from "../types/menu-product.types";
 
 const columns: DataExplorerColumn<ManagedMenuProductRow>[] = [
+  {
+    key: "position",
+    header: "STT",
+    align: "right",
+    className: "w-16",
+    render: (row) => <span className="font-bold tabular-nums text-brand-greenDark">{row.position}</span>,
+  },
   { key: "menuName", header: "Thực đơn" },
   { key: "productName", header: "Sản phẩm" },
   {
@@ -16,7 +31,6 @@ const columns: DataExplorerColumn<ManagedMenuProductRow>[] = [
     align: "right",
     render: (row) => formatCurrency(row.effectivePrice),
   },
-  { key: "sortOrder", header: "Thứ tự", align: "right" },
   {
     key: "isAvailable",
     header: "Tình trạng",
@@ -35,8 +49,9 @@ const columns: DataExplorerColumn<ManagedMenuProductRow>[] = [
 ];
 
 export function MenuProductsExplorer() {
-  const { rows, isLoading, loadError, handleDelete } = useMenuProductsExplorer();
+  const { rows, menus, menuFilter, setMenuFilter, isLoading, loadError, handleDelete } = useMenuProductsExplorer();
   const { hasPermission } = useAdminAuth();
+  const canReorder = hasPermission("sales-menus.update") && menuFilter !== ALL_MENUS;
 
   return (
     <DataExplorer<ManagedMenuProductRow>
@@ -53,6 +68,29 @@ export function MenuProductsExplorer() {
       onDelete={hasPermission("sales-menus.delete") ? handleDelete : undefined}
       loadError={loadError}
       emptyState="Chưa có liên kết nào."
+      filters={
+        <DataExplorerFilterSelect
+          ariaLabel="Lọc theo thực đơn"
+          value={menuFilter}
+          onChange={setMenuFilter}
+          options={[
+            { value: ALL_MENUS, label: "Tất cả thực đơn" },
+            ...menus.map((menu) => ({ value: menu.id, label: menu.name })),
+          ]}
+        />
+      }
+      toolbarActions={
+        canReorder ? (
+          <Link
+            href={`/admin/catalog/menus/${menuFilter}`}
+            title="Kéo-thả sắp xếp món của thực đơn đang lọc"
+            className={adminButtonClassName.outline}
+          >
+            <ArrowUpDown className="size-4" aria-hidden="true" />
+            Sắp xếp món
+          </Link>
+        ) : undefined
+      }
     />
   );
 }
