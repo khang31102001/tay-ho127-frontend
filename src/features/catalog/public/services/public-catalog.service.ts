@@ -35,6 +35,7 @@ type PublicCatalogDto = {
     oldPrice: number | null;
     description: string | null;
     badge: string | null;
+    badgeColor?: string | null;
     rating: number | null;
     ratingCount: number | null;
     mediaIds: string[];
@@ -91,6 +92,7 @@ function toPublicCatalog(dto: PublicCatalogDto): PublicCatalog {
       rating: product.rating ?? undefined,
       ratingCount: product.ratingCount ?? undefined,
       badge: product.badge ?? undefined,
+      badgeColor: product.badgeColor ?? undefined,
     })),
     menus: dto.salesMenus.map((menu) => ({ id: menu.id, code: menu.code, name: menu.name, status: "active" })),
     menuProducts: dto.salesMenuProducts.map((row) => ({

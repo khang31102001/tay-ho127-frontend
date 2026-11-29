@@ -28,6 +28,7 @@ type ProductDto = {
   content: string | null;
   isActive: boolean;
   badge: string | null;
+  badgeColor?: string | null;
   rating: number | null;
   ratingCount: number | null;
   mediaIds: string[];
@@ -49,6 +50,7 @@ function toManagedProduct(dto: ProductDto): ManagedProduct {
     content: dto.content ?? undefined,
     status: dto.isActive ? "active" : "inactive",
     badge: dto.badge ?? undefined,
+    badgeColor: dto.badgeColor ?? undefined,
     rating: dto.rating ?? undefined,
     ratingCount: dto.ratingCount ?? undefined,
     thumbnailMediaId: dto.thumbnailMediaId ?? undefined,
@@ -72,6 +74,8 @@ function toRequest(payload: ProductUpsertInput) {
     content: payload.content ?? null,
     isActive: payload.status === "active",
     badge: payload.badge?.trim() || null,
+    // Không có nhãn thì không gửi màu (Backend cũng tự xóa màu khi bỏ nhãn).
+    badgeColor: (payload.badge?.trim() && payload.badgeColor) || null,
     rating: payload.rating ?? null,
     ratingCount: payload.ratingCount ?? null,
     // Gửi id media (không gửi URL); null = không có ảnh đại diện.

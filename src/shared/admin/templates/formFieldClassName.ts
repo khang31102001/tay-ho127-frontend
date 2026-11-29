@@ -5,6 +5,9 @@
 export const adminFieldInputClassName =
   "mt-1.5 min-h-admin-control w-full rounded-admin border border-admin-border bg-admin-surface px-3 py-1.5 text-admin-base text-admin-text outline-none transition-colors duration-admin placeholder:text-admin-muted focus:border-admin-focus focus:ring-2 focus:ring-admin-focus/30 disabled:cursor-not-allowed disabled:bg-admin-disabled";
 
+/** Ô nhập giá (PriceInput): như ô thường nhưng khoảng cách trên đặt ở khung ngoài để ký hiệu ₫ căn giữa. */
+export const adminPriceInputClassName = adminFieldInputClassName.replace("mt-1.5 ", "");
+
 export const adminFieldLabelClassName = "block text-admin-sm font-bold text-admin-text";
 
 /** Control cao bằng nút trên toolbar (select lọc, ô ngày...), không có margin-top như field trong form. */
