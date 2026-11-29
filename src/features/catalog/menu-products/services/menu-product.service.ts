@@ -62,3 +62,11 @@ export async function updateMenuProduct(id: string, payload: Omit<ManagedMenuPro
 export function deleteMenuProduct(id: string): Promise<void> {
   return adminApi.delete<void>(`/catalog/sales-menu-products/${id}`);
 }
+
+/**
+ * Kéo-thả: chốt thứ tự món của một thực đơn trong một lệnh — Backend đánh lại sortOrder 1..n theo
+ * đúng thứ tự `orderedIds` (id liên kết Menu-SP); món không được gửi xếp sau, giữ thứ tự cũ.
+ */
+export function reorderMenuProducts(menuId: string, orderedIds: string[]): Promise<void> {
+  return adminApi.put<void>("/catalog/sales-menu-products/reorder", { salesMenuId: menuId, orderedIds });
+}

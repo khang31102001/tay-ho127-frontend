@@ -6,6 +6,7 @@ import { DataEditor } from "@/shared/admin/templates/DataEditor/DataEditor";
 import {
   adminFieldInputClassName,
   adminFieldLabelClassName,
+  adminPriceInputClassName,
 } from "@/shared/admin/templates/formFieldClassName";
 import type { EntityStatus } from "@/shared/admin/templates/StatusBadge";
 import { useAdminAuth } from "@/features/admin-auth";
@@ -16,14 +17,10 @@ import { SeoFieldsForm, StructuredDataSection } from "@/features/seo";
 
 import { useProductEditor } from "../hooks/useProductEditor";
 import { PRODUCT_CONTENT_MAX_WORDS } from "../types/product.types";
-import { LEGACY_PRODUCT_BADGE_CLASS, PRODUCT_BADGES, findProductBadge } from "../constants/product-badges";
+import { ProductBadgeField } from "./ProductBadgeField";
 
 import { AdminSelect } from "@/shared/admin/templates/AdminSelect";
-
-/** Nhãn màu trong ô chọn badge — cùng màu với badge trên Site. */
-function BadgeChip({ label, className }: { label: string; className: string }) {
-  return <span className={`inline-block rounded-full px-2.5 py-0.5 text-[12px] font-bold ${className}`}>{label}</span>;
-}
+import { PriceInput } from "@/shared/admin/templates/PriceInput";
 
 type ProductEditorProps = {
   id?: string;
@@ -169,44 +166,26 @@ export function ProductEditor({ id }: ProductEditorProps) {
         </label>
 
         <label className={adminFieldLabelClassName}>
-          Giá bán (đ)
-          <input
-            type="number"
-            min={0}
+          Giá bán
+          <PriceInput
             required
             value={form.price}
-            onChange={(event) => updateField("price", Number(event.target.value))}
-            className={adminFieldInputClassName}
+            onValueChange={(price) => updateField("price", price ?? 0)}
+            placeholder="vd. 15.500"
+            wrapperClassName="mt-1.5"
+            className={adminPriceInputClassName}
           />
         </label>
       </div>
 
-      <label className={adminFieldLabelClassName}>
-        Badge — nhãn nổi bật trên Site (tùy chọn)
-        <AdminSelect
-          value={form.badge ?? ""}
-          onChange={(event) => updateField("badge", event.target.value)}
-          className={adminFieldInputClassName}
-        >
-          <option value="">
-            <span className="text-admin-muted">Không có nhãn</span>
-          </option>
-
-          {PRODUCT_BADGES.map((badge) => (
-            <option key={badge.label} value={badge.label}>
-              <BadgeChip label={badge.label} className={badge.className} />
-            </option>
-          ))}
-
-          {/* Nhãn ngoài danh sách (gõ tay cũ / mã seed): vẫn hiện để không tự đổi dữ liệu khi lưu; Site không hiện nhãn này. */}
-          {form.badge && !findProductBadge(form.badge) && (
-            <option value={form.badge}>
-              <BadgeChip label={form.badge} className={LEGACY_PRODUCT_BADGE_CLASS} />
-              <span className="ml-2 text-admin-muted">(không hiện trên Site — chọn nhãn khác hoặc bỏ nhãn)</span>
-            </option>
-          )}
-        </AdminSelect>
-      </label>
+      <ProductBadgeField
+        badge={form.badge}
+        badgeColor={form.badgeColor}
+        onChange={({ badge, badgeColor }) => {
+          updateField("badge", badge);
+          updateField("badgeColor", badgeColor);
+        }}
+      />
 
       <label className={adminFieldLabelClassName}>
         Mô tả ngắn (tùy chọn)

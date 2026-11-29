@@ -4,7 +4,12 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 
 import { DataEditor } from "@/shared/admin/templates/DataEditor/DataEditor";
-import { adminFieldInputClassName, adminFieldLabelClassName } from "@/shared/admin/templates/formFieldClassName";
+import {
+  adminFieldInputClassName,
+  adminFieldLabelClassName,
+  adminPriceInputClassName,
+} from "@/shared/admin/templates/formFieldClassName";
+import { PriceInput } from "@/shared/admin/templates/PriceInput";
 import { ConfirmDeletePopup } from "@/shared/components/ConfirmDeletePopup";
 import { useAdminAuth } from "@/features/admin-auth";
 
@@ -114,12 +119,13 @@ export function ModifierGroupEditor({ id }: ModifierGroupEditorProps) {
                   className={adminFieldInputClassName}
                 />
 
-                <input
-                  type="number"
+                <PriceInput
+                  allowNegative
                   placeholder="Chênh lệch giá"
+                  aria-label="Chênh lệch giá"
                   value={option.priceAdjustment}
-                  onChange={(event) => updateOption(option.id, "priceAdjustment", Number(event.target.value))}
-                  className={adminFieldInputClassName}
+                  onValueChange={(price) => updateOption(option.id, "priceAdjustment", price ?? 0)}
+                  className={adminPriceInputClassName}
                 />
 
                 <label className="flex items-center gap-1.5 whitespace-nowrap text-[12px] font-bold text-brand-greenDark">

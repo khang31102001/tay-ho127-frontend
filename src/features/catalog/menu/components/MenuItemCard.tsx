@@ -54,6 +54,7 @@ export function MenuItemCard({ item }: MenuItemCardProps) {
         {item.badge && (
           <ProductBadge
             label={item.badge}
+            color={item.badgeColor}
             className="absolute left-2 top-2 rounded px-1.5 py-1 text-[10px] sm:px-2 sm:text-[11px]"
           />
         )}

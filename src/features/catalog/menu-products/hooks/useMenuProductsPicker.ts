@@ -5,12 +5,14 @@ import { useEffect, useMemo, useState } from "react";
 import { listCategories } from "@/features/catalog/categories";
 import { listProducts, type ManagedProduct } from "@/features/catalog/products";
 import { useAsyncData } from "@/shared/hooks/useAsyncData";
+import { isSameOrder, moveItem } from "@/shared/admin/templates/SortableList";
 import { normalizeText } from "@/core/utils/normalize-text";
 
 import {
   createMenuProduct,
   deleteMenuProduct,
   listMenuProducts,
+  reorderMenuProducts,
   updateMenuProduct,
 } from "../services/menu-product.service";
 import type { ManagedMenuProduct } from "../types/menu-product.types";
@@ -30,10 +32,6 @@ export type SelectedEntry = {
   isAvailable: boolean;
 };
 
-function isSameOrder(a: string[], b: string[]): boolean {
-  return a.length === b.length && a.every((id, index) => id === b[index]);
-}
-
 function toEntry(link: ManagedMenuProduct): SelectedEntry {
   return { productId: link.productId, priceOverride: link.priceOverride, isAvailable: link.isAvailable };
 }
@@ -41,7 +39,7 @@ function toEntry(link: ManagedMenuProduct): SelectedEntry {
 /**
  * State cho khu vực chọn sản phẩm của 1 thực đơn: danh sách đã chọn (có thứ tự)
  * so với bản đã lưu ở Backend. Lưu = diff theo liên kết Menu-SP (xóa / thêm / đổi
- * sortOrder, giá riêng, còn hàng).
+ * giá riêng, còn hàng), rồi đánh lại thứ tự cả thực đơn bằng một lệnh reorder (STT 1..n).
  */
 export function useMenuProductsPicker(menuId: string) {
   const catalog = useAsyncData(() => Promise.all([listProducts(), listCategories()]), [], {
@@ -127,12 +125,7 @@ export function useMenuProductsPicker(menuId: string) {
 
   function moveProduct(fromIndex: number, toIndex: number) {
     if (fromIndex === toIndex) return;
-    setEntries((previous) => {
-      const next = [...previous];
-      const [moved] = next.splice(fromIndex, 1);
-      next.splice(toIndex, 0, moved);
-      return next;
-    });
+    setEntries((previous) => moveItem(previous, fromIndex, toIndex));
   }
 
   function discardChanges() {
@@ -151,22 +144,27 @@ export function useMenuProductsPicker(menuId: string) {
       await Promise.all(
         savedLinks.filter((link) => !selectedIdSet.has(link.productId)).map((link) => deleteMenuProduct(link.id)),
       );
-      await Promise.all(
-        entries.map(({ productId, priceOverride, isAvailable }, index) => {
+      // Thêm mới / sửa giá – còn hàng; STT gửi kèm chỉ là tạm, lệnh reorder bên dưới mới chốt thứ tự.
+      const linkIds = await Promise.all(
+        entries.map(async ({ productId, priceOverride, isAvailable }, index) => {
           const existing = linkByProductId.get(productId);
+          const sortOrder = index + 1;
 
           if (!existing) {
-            return createMenuProduct({ menuId, productId, priceOverride, sortOrder: index, isAvailable });
+            return (await createMenuProduct({ menuId, productId, priceOverride, sortOrder, isAvailable })).id;
           }
-          const isUnchanged =
-            existing.sortOrder === index &&
-            existing.priceOverride === priceOverride &&
-            existing.isAvailable === isAvailable;
-          if (isUnchanged) return undefined;
-
-          return updateMenuProduct(existing.id, { menuId, productId, priceOverride, sortOrder: index, isAvailable });
+          if (existing.priceOverride !== priceOverride || existing.isAvailable !== isAvailable) {
+            await updateMenuProduct(existing.id, { menuId, productId, priceOverride, sortOrder: existing.sortOrder, isAvailable });
+          }
+          return existing.id;
         }),
       );
+
+      const savedOrder = savedLinks.map((link) => link.id);
+      const needsRenumber = savedLinks.some((link, index) => link.sortOrder !== index + 1);
+      if (linkIds.length > 0 && (needsRenumber || !isSameOrder(linkIds, savedOrder))) {
+        await reorderMenuProducts(menuId, linkIds);
+      }
 
       await links.reload();
     } catch (error) {

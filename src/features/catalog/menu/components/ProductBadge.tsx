@@ -1,20 +1,21 @@
 import { cn } from "@/core/utils/cn";
-import { findProductBadge } from "@/features/catalog/products/constants/product-badges";
+import { resolveProductBadge } from "@/features/catalog/products/constants/product-badges";
 
 interface ProductBadgeProps {
   label: string;
-  /** Vị trí, bo góc, cỡ chữ theo chỗ đặt (thẻ món, trang chi tiết...). Màu do danh sách badge quyết định. */
+  /** Khóa màu Admin đã chọn (product.badgeColor); trống = màu mặc định theo nhãn. */
+  color?: string;
+  /** Vị trí, bo góc, cỡ chữ theo chỗ đặt (thẻ món, trang chi tiết...). Màu do bảng màu badge quyết định. */
   className?: string;
 }
 
 /**
- * Badge (nhãn nổi bật) của món trên Site — chỉ hiện nhãn có trong danh sách badge
- * cố định, đúng màu của nhãn đó. Chữ khác (vd. mã loại món "DISH", "ADD_ON" từ dữ
- * liệu seed) không phải nhãn cho khách xem nên bị ẩn; Admin vẫn thấy để chọn lại.
+ * Badge (nhãn nổi bật) của món trên Site — chữ Admin đặt (có sẵn hoặc tùy chỉnh), đúng màu đã chọn.
+ * Mã loại món từ dữ liệu seed ("DISH", "ADD_ON"...) không phải nhãn cho khách xem nên bị ẩn.
  * Không "use client" để Server Component dùng được.
  */
-export function ProductBadge({ label, className }: ProductBadgeProps) {
-  const badge = findProductBadge(label);
+export function ProductBadge({ label, color, className }: ProductBadgeProps) {
+  const badge = resolveProductBadge(label, color);
   if (!badge) return null;
 
   return (

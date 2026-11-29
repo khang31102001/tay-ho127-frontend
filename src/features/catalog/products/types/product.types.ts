@@ -37,4 +37,6 @@ export type ManagedProduct = {
   oldPrice?: number;
   /** Nhãn nổi bật (vd. "Bán chạy"): hiện trên thẻ món và trang chi tiết ở site, cũng dùng để khớp tìm kiếm. */
   badge?: string;
+  /** Khóa màu của nhãn (PRODUCT_BADGE_COLORS, vd. "red"); trống = màu mặc định theo nhãn. */
+  badgeColor?: string;
 };

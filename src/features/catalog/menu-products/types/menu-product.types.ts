@@ -18,4 +18,6 @@ export type ManagedMenuProductRow = ManagedMenuProduct & {
   menuName: string;
   productName: string;
   effectivePrice: number;
+  /** STT trong thực đơn (1, 2, 3…) theo thứ tự hiển thị. */
+  position: number;
 };

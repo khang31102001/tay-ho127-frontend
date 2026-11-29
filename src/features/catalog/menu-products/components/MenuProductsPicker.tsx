@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { GripVertical, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 import { cn } from "@/core/utils/cn";
 import { ConfirmDeletePopup } from "@/shared/components/ConfirmDeletePopup";
 import { formatCurrency } from "@/core/utils/format-currency";
+import { SortableList } from "@/shared/admin/templates/SortableList";
+import { PriceInput } from "@/shared/admin/templates/PriceInput";
 
 import { useMenuProductsPicker } from "../hooks/useMenuProductsPicker";
 
@@ -63,58 +65,6 @@ function PriceOverrideSummary({ basePrice, priceOverride }: { basePrice: number;
 }
 
 /**
- * Ô số thứ tự (1…total) của một món: gõ số rồi Enter / rời ô để chuyển món tới
- * đúng vị trí đó — các món khác tự dồn. Giữ bản nháp cục bộ để gõ dở (vd. ô trống)
- * không làm nhảy danh sách.
- */
-function PositionInput({
-  position,
-  total,
-  label,
-  onCommit,
-}: {
-  position: number;
-  total: number;
-  label: string;
-  onCommit: (position: number) => void;
-}) {
-  const [draft, setDraft] = useState<string | null>(null);
-
-  function commit() {
-    if (draft === null) return;
-    const value = Math.round(Number(draft));
-    setDraft(null);
-    if (draft.trim() === "" || !Number.isFinite(value)) return;
-    const target = Math.min(Math.max(value, 1), total);
-    if (target !== position) onCommit(target);
-  }
-
-  return (
-    <input
-      type="number"
-      inputMode="numeric"
-      min={1}
-      max={total}
-      value={draft ?? position}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          commit();
-        } else if (event.key === "Escape") {
-          setDraft(null);
-        }
-      }}
-      onFocus={(event) => event.target.select()}
-      aria-label={label}
-      title="Số thứ tự hiển thị — gõ số rồi Enter để chuyển món"
-      className="h-8 w-12 shrink-0 rounded-lg border border-brand-line px-1 text-center text-[13px] font-bold text-brand-greenDark outline-none transition [appearance:textfield] focus:border-brand-green focus:ring-2 focus:ring-brand-green/20 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-    />
-  );
-}
-
-/**
  * Chọn sản phẩm cho 1 thực đơn (layout 2 cột) — có vùng lưu/hủy riêng, độc lập
  * với form thông tin thực đơn phía trên. Thứ tự bên phải = thứ tự hiển thị (sortOrder).
  */
@@ -141,9 +91,6 @@ export function MenuProductsPicker({ menuId }: MenuProductsPickerProps) {
     save,
   } = useMenuProductsPicker(menuId);
 
-  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
-  const [dropIndex, setDropIndex] = useState<number | null>(null);
-  const [armedIndex, setArmedIndex] = useState<number | null>(null);
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null);
 
   const isDirty = changeCount > 0;
@@ -227,115 +174,76 @@ export function MenuProductsPicker({ menuId }: MenuProductsPickerProps) {
 
           <SearchBox value={selectedQuery} onChange={setSelectedQuery} placeholder="Tìm trong sản phẩm đã chọn..." />
 
-          <ul className="max-h-[420px] space-y-2 overflow-y-auto rounded-lg border border-brand-line p-2">
+          <div className="max-h-[420px] overflow-y-auto rounded-lg border border-brand-line p-2">
             {selectedProducts.length === 0 && (
-              <li className="p-4 text-center text-[13px] text-brand-muted">
+              <p className="p-4 text-center text-[13px] text-brand-muted">
                 {selectedCount === 0 ? "Chưa chọn sản phẩm nào." : "Không có sản phẩm khớp tìm kiếm."}
-              </li>
+              </p>
             )}
 
-            {selectedProducts.map(({ entry, index, product }) => {
-              const id = entry.productId;
+            <SortableList
+              items={selectedProducts}
+              getKey={({ entry }) => entry.productId}
+              getLabel={({ product }) => product?.name ?? "sản phẩm"}
+              getIndex={({ index }) => index}
+              total={selectedCount}
+              onMove={moveProduct}
+              dragDisabled={!canReorder}
+              disabled={isSaving}
+              renderItem={({ entry, product }) => {
+                const id = entry.productId;
 
-              return (
-                <li
-                  key={id}
-                  draggable={canReorder && armedIndex === index}
-                  onDragStart={() => setDraggingIndex(index)}
-                  onDragOver={(event) => {
-                    if (draggingIndex === null) return;
-                    event.preventDefault();
-                    setDropIndex(index);
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    if (draggingIndex !== null) moveProduct(draggingIndex, index);
-                    setDraggingIndex(null);
-                    setDropIndex(null);
-                  }}
-                  onDragEnd={() => {
-                    setDraggingIndex(null);
-                    setDropIndex(null);
-                    setArmedIndex(null);
-                  }}
-                  className={cn(
-                    "rounded-lg border border-brand-line bg-white px-2 py-2",
-                    draggingIndex === index && "opacity-40",
-                    dropIndex === index && draggingIndex !== index && "border-brand-green ring-1 ring-brand-green",
-                  )}
-                >
-                  <div className="flex items-center gap-2">
-                    {canReorder && (
-                      // Chỉ tay nắm mới bật kéo-thả để chọn/gõ trong ô giá không bị kéo nhầm cả dòng.
-                      <span
-                        onMouseDown={() => setArmedIndex(index)}
-                        onMouseUp={() => setArmedIndex(null)}
-                        className="shrink-0 cursor-grab"
-                        aria-hidden="true"
+                return (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] font-bold text-brand-ink">
+                          {product?.name ?? "Sản phẩm không còn tồn tại"}
+                        </span>
+                        <span className="block truncate text-[12px] text-brand-muted">
+                          {product ? `${product.slug} · ${product.categoryName}` : id}
+                        </span>
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={() => setPendingRemoveId(id)}
+                        aria-label={`Xóa ${product?.name ?? "sản phẩm"} khỏi thực đơn`}
+                        className="shrink-0 rounded-full p-1.5 text-brand-muted transition hover:bg-red-50 hover:text-red-600"
                       >
-                        <GripVertical className="size-4 text-brand-muted" />
-                      </span>
-                    )}
+                        <X className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
 
-                    <PositionInput
-                      position={index + 1}
-                      total={selectedCount}
-                      label={`Số thứ tự của ${product?.name ?? "sản phẩm"}`}
-                      onCommit={(position) => moveProduct(index, position - 1)}
-                    />
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                      <label className="flex items-center gap-2 text-[12px] font-bold text-brand-greenDark">
+                        Giá riêng
+                        <PriceInput
+                          value={entry.priceOverride}
+                          onValueChange={(priceOverride) => updateEntry(id, { priceOverride })}
+                          placeholder="Trống = giá gốc"
+                          wrapperClassName="w-36"
+                          className="h-8 w-full rounded-lg border border-brand-line px-2 text-[13px] font-normal outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
+                        />
+                      </label>
 
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-bold text-brand-ink">
-                        {product?.name ?? "Sản phẩm không còn tồn tại"}
-                      </span>
-                      <span className="block truncate text-[12px] text-brand-muted">
-                        {product ? `${product.slug} · ${product.categoryName}` : id}
-                      </span>
-                    </span>
+                      {product && <PriceOverrideSummary basePrice={product.price} priceOverride={entry.priceOverride} />}
 
-                    <button
-                      type="button"
-                      onClick={() => setPendingRemoveId(id)}
-                      aria-label={`Xóa ${product?.name ?? "sản phẩm"} khỏi thực đơn`}
-                      className="shrink-0 rounded-full p-1.5 text-brand-muted transition hover:bg-red-50 hover:text-red-600"
-                    >
-                      <X className="size-4" aria-hidden="true" />
-                    </button>
-                  </div>
-
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 pl-6">
-                    <label className="flex items-center gap-2 text-[12px] font-bold text-brand-greenDark">
-                      Giá riêng
-                      <input
-                        type="number"
-                        min={0}
-                        value={entry.priceOverride ?? ""}
-                        onChange={(event) =>
-                          updateEntry(id, {
-                            priceOverride: event.target.value === "" ? undefined : Number(event.target.value),
-                          })
-                        }
-                        placeholder="Trống = giá gốc"
-                        className="h-8 w-36 rounded-lg border border-brand-line px-2 text-[13px] font-normal outline-none transition focus:border-brand-green focus:ring-2 focus:ring-brand-green/20"
-                      />
-                    </label>
-
-                    {product && <PriceOverrideSummary basePrice={product.price} priceOverride={entry.priceOverride} />}
-
-                    <label className="flex items-center gap-2 text-[12px] font-bold text-brand-greenDark">
-                      <input
-                        type="checkbox"
-                        checked={entry.isAvailable}
-                        onChange={(event) => updateEntry(id, { isAvailable: event.target.checked })}
-                        className="size-4 accent-brand-green"
-                      />
-                      Còn hàng
-                    </label>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                      <label className="flex items-center gap-2 text-[12px] font-bold text-brand-greenDark">
+                        <input
+                          type="checkbox"
+                          checked={entry.isAvailable}
+                          onChange={(event) => updateEntry(id, { isAvailable: event.target.checked })}
+                          className="size-4 accent-brand-green"
+                        />
+                        Còn hàng
+                      </label>
+                    </div>
+                  </>
+                );
+              }}
+            />
+          </div>
 
           {!canReorder && selectedCount > 0 && (
             <p className="text-[12px] text-brand-muted">Xóa ô tìm kiếm để kéo thả sắp xếp thứ tự món.</p>

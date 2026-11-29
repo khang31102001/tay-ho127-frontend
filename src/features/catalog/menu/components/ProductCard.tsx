@@ -79,6 +79,7 @@ export function ProductCard({ item, sizes = PRODUCT_GRID_IMAGE_SIZES }: ProductC
         {item.badge && (
           <ProductBadge
             label={item.badge}
+            color={item.badgeColor}
             className="absolute right-2 top-2 rounded px-1.5 py-1 text-[9px] md:px-2 md:text-[10px]"
           />
         )}
