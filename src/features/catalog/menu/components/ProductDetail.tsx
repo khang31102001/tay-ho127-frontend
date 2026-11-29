@@ -55,6 +55,7 @@ export function ProductDetail({ data }: ProductDetailProps) {
               {product.badge && (
                 <ProductBadge
                   label={product.badge}
+                  color={product.badgeColor}
                   className="mb-3 w-fit rounded-full px-3 py-1.5 text-[11px] uppercase tracking-wide"
                 />
               )}
