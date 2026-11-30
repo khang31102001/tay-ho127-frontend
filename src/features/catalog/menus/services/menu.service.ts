@@ -15,10 +15,17 @@ type SalesMenuDto = {
   code: string;
   name: string;
   isActive: boolean;
+  sortOrder?: number;
 };
 
 function toManagedMenu(dto: SalesMenuDto): ManagedMenu {
-  return { id: dto.id, code: dto.code, name: dto.name, status: dto.isActive ? "active" : "inactive" };
+  return {
+    id: dto.id,
+    code: dto.code,
+    name: dto.name,
+    status: dto.isActive ? "active" : "inactive",
+    sortOrder: dto.sortOrder,
+  };
 }
 
 export async function listMenus(): Promise<ManagedMenu[]> {
@@ -50,6 +57,14 @@ export async function updateMenu(id: string, payload: Omit<ManagedMenu, "id" | "
       isActive: payload.status === "active",
     }),
   );
+}
+
+/**
+ * Kéo-thả trên danh sách thực đơn: chốt thứ tự cả danh sách trong một lệnh — Backend đánh lại sortOrder
+ * 1..n theo đúng thứ tự `orderedIds`. Thứ tự này cũng là thứ tự các khu thực đơn trên trang /thuc-don.
+ */
+export function reorderMenus(orderedIds: string[]): Promise<void> {
+  return adminApi.put<void>("/catalog/sales-menus/reorder", { orderedIds });
 }
 
 export function deleteMenu(id: string): Promise<void> {

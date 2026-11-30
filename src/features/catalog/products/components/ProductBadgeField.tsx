@@ -1,8 +1,10 @@
 "use client";
 
+import { useId } from "react";
 import { Check } from "lucide-react";
 
 import { cn } from "@/core/utils/cn";
+import { AdminCombobox, type AdminComboboxSuggestion } from "@/shared/admin/templates/AdminCombobox";
 import { adminFieldInputClassName, adminFieldLabelClassName } from "@/shared/admin/templates/formFieldClassName";
 
 import {
@@ -23,11 +25,23 @@ type ProductBadgeFieldProps = {
 
 const chipClassName = "inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-bold leading-none transition";
 
+/** Gợi ý trong dropdown: mỗi nhãn có sẵn hiện đúng chip màu như trên Site. */
+const suggestions: AdminComboboxSuggestion[] = PRODUCT_BADGES.map((option) => ({
+  value: option.label,
+  label: (
+    <span className={cn(chipClassName, PRODUCT_BADGE_COLORS.find((color) => color.key === option.color)?.className)}>
+      {option.label}
+    </span>
+  ),
+}));
+
 /**
- * Ô badge của sản phẩm: bấm một nhãn gợi ý (chữ + màu mặc định của nhãn), hoặc gõ chữ tùy ý vào ô "Chữ
- * trên nhãn" — kể cả sửa chữ của nhãn vừa chọn — rồi chọn màu. Có xem trước đúng như trên Site.
+ * Ô badge của sản phẩm: một ô nhập có dropdown gợi ý — chọn nhãn có sẵn (chữ + màu mặc định của nhãn), hoặc
+ * gõ chữ tùy ý (danh sách lọc theo chữ gõ, kể cả sửa chữ của nhãn vừa chọn), rồi chọn màu. Nút × bỏ nhãn.
+ * Có xem trước đúng như trên Site.
  */
 export function ProductBadgeField({ badge, badgeColor, onChange }: ProductBadgeFieldProps) {
+  const inputId = useId();
   const text = badge ?? "";
   const trimmed = text.trim();
   const activeColor = resolveBadgeColorKey(trimmed, badgeColor);
@@ -39,62 +53,37 @@ export function ProductBadgeField({ badge, badgeColor, onChange }: ProductBadgeF
       <legend className={cn(adminFieldLabelClassName, "px-1")}>Badge — nhãn nổi bật trên Site (tùy chọn)</legend>
 
       <div>
-        <p className="text-[12px] font-semibold text-admin-muted">Chọn nhãn có sẵn</p>
-        <div className="mt-1.5 flex flex-wrap gap-2" role="group" aria-label="Nhãn có sẵn">
-          <button
-            type="button"
-            onClick={() => onChange({ badge: undefined, badgeColor: undefined })}
-            aria-pressed={trimmed === ""}
-            className={cn(
-              chipClassName,
-              "border border-admin-border bg-admin-surface text-admin-muted hover:border-admin-focus",
-              trimmed === "" && "ring-2 ring-admin-focus ring-offset-1",
-            )}
-          >
-            Không có nhãn
-          </button>
-
-          {PRODUCT_BADGES.map((option) => {
-            const isSelected = trimmed === option.label;
-            const color = PRODUCT_BADGE_COLORS.find((item) => item.key === option.color);
-
-            return (
-              <button
-                key={option.label}
-                type="button"
-                onClick={() => onChange({ badge: option.label, badgeColor: option.color })}
-                aria-pressed={isSelected}
-                className={cn(chipClassName, color?.className, "hover:opacity-90", isSelected && "ring-2 ring-admin-focus ring-offset-1")}
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <label className={cn(adminFieldLabelClassName, "font-semibold")}>
-        <span className="flex items-baseline justify-between gap-2">
-          Chữ trên nhãn — sửa hoặc gõ nhãn tùy chỉnh
+        <label htmlFor={inputId} className={cn(adminFieldLabelClassName, "flex items-baseline justify-between gap-2 font-semibold")}>
+          Chữ trên nhãn — chọn gợi ý hoặc gõ nhãn tùy chỉnh
           <span className="text-[11px] font-normal text-admin-muted">
             {text.length}/{PRODUCT_BADGE_MAX_LENGTH}
           </span>
-        </span>
-        <input
-          type="text"
+        </label>
+        <AdminCombobox
+          id={inputId}
           value={text}
           maxLength={PRODUCT_BADGE_MAX_LENGTH}
-          placeholder="vd. Bán chạy nhất tuần"
-          onChange={(event) =>
+          placeholder="Không có nhãn — chọn hoặc gõ"
+          suggestions={suggestions}
+          onChange={(value) =>
             onChange({
-              badge: event.target.value === "" ? undefined : event.target.value,
+              badge: value === "" ? undefined : value,
               // Giữ màu đang thấy để sửa chữ của nhãn có sẵn không làm đổi màu.
-              badgeColor: event.target.value.trim() === "" ? undefined : activeColor,
+              badgeColor: value.trim() === "" ? undefined : activeColor,
             })
           }
-          className={adminFieldInputClassName}
+          onSelectSuggestion={(suggestion) =>
+            onChange({
+              badge: suggestion.value,
+              badgeColor: PRODUCT_BADGES.find((option) => option.label === suggestion.value)?.color,
+            })
+          }
+          onClear={() => onChange({ badge: undefined, badgeColor: undefined })}
+          renderCustomOption={(value) => <>Dùng nhãn tùy chỉnh “{value}”</>}
+          wrapperClassName="mt-1.5"
+          className={adminFieldInputClassName.replace("mt-1.5 ", "")}
         />
-      </label>
+      </div>
 
       {trimmed !== "" && (
         <div>

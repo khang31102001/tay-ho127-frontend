@@ -1,8 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpDown, LoaderCircle, Pencil, RotateCw, Trash2 } from "lucide-react";
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DraggableAttributes,
+  type DraggableSyntheticListeners,
+  type UniqueIdentifier,
+} from "@dnd-kit/core";
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { ArrowDown, ArrowUp, ArrowUpDown, GripVertical, LoaderCircle, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
+
+import { PositionInput } from "../SortableList/PositionInput";
 
 import type { DataExplorerColumn, DataExplorerColumnAlign, DataExplorerSort } from "./data-explorer.types";
 import { DATA_EXPLORER_BATCH_SIZE } from "./useDataExplorer";
@@ -42,6 +58,30 @@ type DataExplorerTableProps<T> = {
   onToggleVisible: () => void;
   editHref?: (row: T) => string;
   onRequestDelete?: (row: T) => void;
+  /** Có prop này: cột "#" thành cột STT (tay nắm kéo + ô số thứ tự), dòng kéo-thả được. */
+  reorder?: DataExplorerTableReorder;
+};
+
+export type DataExplorerTableReorder = {
+  /** Đang cho kéo-thả (false khi đang tìm kiếm / sắp theo cột / domain khóa). */
+  enabled: boolean;
+  /** Gợi ý khi đang khóa. */
+  disabledHint?: string;
+  /** Chuyển dòng từ vị trí `fromIndex` sang `toIndex` (đếm từ 0). */
+  onMove: (fromIndex: number, toIndex: number) => void;
+};
+
+/** Câu đọc cho trình đọc màn hình khi kéo bằng bàn phím / chuột. */
+const DND_ACCESSIBILITY = {
+  screenReaderInstructions: {
+    draggable: "Nhấn Space để nhấc dòng, dùng phím mũi tên lên/xuống để di chuyển, Space để thả, Esc để hủy.",
+  },
+  announcements: {
+    onDragStart: () => "Đã nhấc dòng.",
+    onDragOver: () => "Đang di chuyển dòng.",
+    onDragEnd: () => "Đã thả dòng, thứ tự mới đang được lưu.",
+    onDragCancel: () => "Đã hủy kéo, giữ nguyên thứ tự.",
+  },
 };
 
 /**
@@ -73,12 +113,26 @@ export function DataExplorerTable<T>({
   onToggleVisible,
   editHref,
   onRequestDelete,
+  reorder,
 }: DataExplorerTableProps<T>) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
 
   const hasRowActions = Boolean(editHref || onRequestDelete);
+  const rowIds: UniqueIdentifier[] = rows.map((row) => getRowId(row));
+  // Kéo bằng chuột/cảm ứng chỉ bắt đầu khi di chuyển > 4px — bấm thử tay nắm không làm nhảy dòng.
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    if (!reorder || !over || active.id === over.id) return;
+    const fromIndex = rowIds.indexOf(active.id);
+    const toIndex = rowIds.indexOf(over.id);
+    if (fromIndex !== -1 && toIndex !== -1) reorder.onMove(fromIndex, toIndex);
+  }
   const columnCount = columns.length + 1 + (isSelectable ? 1 : 0) + (hasRowActions ? 1 : 0);
   const canObserve = hasMore && !isInitialLoading && !isLoadingMore && !loadMoreError && !initialError;
 
@@ -136,18 +190,15 @@ export function DataExplorerTable<T>({
 
     if (rows.length === 0) return renderBodyState(emptyContent);
 
-    return rows.map((row, index) => {
+    const body = rows.map((row, index) => {
       const rowId = getRowId(row);
       const isSelected = selectedIds.has(rowId);
+      const rowClassName = `group border-b border-admin-border transition-colors duration-admin hover:bg-admin-primaryLight ${
+        isSelected ? "bg-admin-rowSelected shadow-[inset_3px_0_0_rgb(var(--admin-primary-rgb))]" : "bg-admin-surface"
+      }`;
 
-      return (
-        <tr
-          key={rowId}
-          aria-selected={isSelectable ? isSelected : undefined}
-          className={`group border-b border-admin-border transition-colors duration-admin hover:bg-admin-primaryLight ${
-            isSelected ? "bg-admin-rowSelected shadow-[inset_3px_0_0_rgb(var(--admin-primary-rgb))]" : "bg-admin-surface"
-          }`}
-        >
+      const renderCells = (indexCell: ReactNode) => (
+        <>
           {isSelectable && (
             <td className="w-10 px-3">
               <input
@@ -160,7 +211,7 @@ export function DataExplorerTable<T>({
             </td>
           )}
 
-          <td className="w-12 px-3 text-admin-textSecondary">{index + 1}</td>
+          {indexCell}
 
           {columns.map((column) => (
             <td
@@ -200,9 +251,57 @@ export function DataExplorerTable<T>({
               </div>
             </td>
           )}
-        </tr>
+        </>
+      );
+
+      if (!reorder) {
+        return (
+          <tr key={rowId} aria-selected={isSelectable ? isSelected : undefined} className={rowClassName}>
+            {renderCells(<td className="w-12 px-3 text-admin-textSecondary">{index + 1}</td>)}
+          </tr>
+        );
+      }
+
+      return (
+        <SortableRow key={rowId} id={rowId} disabled={!reorder.enabled} className={rowClassName} ariaSelected={isSelectable ? isSelected : undefined}>
+          {(handle) =>
+            renderCells(
+              <td className="w-32 px-2">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    ref={handle.setActivatorNodeRef}
+                    {...handle.attributes}
+                    {...handle.listeners}
+                    disabled={!reorder.enabled}
+                    aria-label={`Kéo để đổi vị trí dòng ${index + 1}`}
+                    title={reorder.enabled ? "Kéo để đổi thứ tự (bàn phím: Space rồi ↑/↓)" : reorder.disabledHint}
+                    className="flex size-8 shrink-0 touch-none cursor-grab items-center justify-center rounded-admin text-admin-muted outline-none transition-colors duration-admin hover:bg-admin-primary/10 hover:text-admin-primary focus-visible:ring-2 focus-visible:ring-admin-focus/50 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+                  >
+                    <GripVertical className="size-4" aria-hidden="true" />
+                  </button>
+                  <PositionInput
+                    position={index + 1}
+                    total={rows.length}
+                    label={`Số thứ tự dòng ${index + 1}`}
+                    disabled={!reorder.enabled}
+                    onCommit={(position) => reorder.onMove(index, position - 1)}
+                  />
+                </div>
+              </td>,
+            )
+          }
+        </SortableRow>
       );
     });
+
+    return reorder ? (
+      <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
+        {body}
+      </SortableContext>
+    ) : (
+      body
+    );
   }
 
   const showFooterStatus =
@@ -211,7 +310,7 @@ export function DataExplorerTable<T>({
     rows.length > 0 &&
     (hasMore || isLoadingMore || Boolean(loadMoreError) || rows.length > DATA_EXPLORER_BATCH_SIZE);
 
-  return (
+  const table = (
     <div
       ref={scrollContainerRef}
       className="max-h-[calc(100svh-15rem)] min-h-[240px] overflow-auto border-y border-admin-border bg-admin-surface"
@@ -233,8 +332,8 @@ export function DataExplorerTable<T>({
               </th>
             )}
 
-            <th scope="col" className="w-12 px-3 py-3 text-left font-bold">
-              #
+            <th scope="col" className={`${reorder ? "w-32 px-2" : "w-12 px-3"} py-3 text-left font-bold`}>
+              {reorder ? "STT" : "#"}
             </th>
 
             {columns.map((column) => (
@@ -284,6 +383,53 @@ export function DataExplorerTable<T>({
       {/* Sentinel: lọt vào khung cuộn => tải thêm 10 dòng. */}
       <div ref={sentinelRef} aria-hidden="true" className="h-px" />
     </div>
+  );
+
+  if (!reorder) return table;
+
+  // DndContext không vẽ DOM bảng — bọc ngoài khung cuộn (vùng thông báo cho trình đọc màn hình là <div>,
+  // không được nằm trong <tbody>). Khung cuộn tự cuộn khi kéo gần mép trên/dưới.
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={DND_ACCESSIBILITY}>
+      {table}
+    </DndContext>
+  );
+}
+
+type SortableHandle = {
+  setActivatorNodeRef: (element: HTMLElement | null) => void;
+  attributes: DraggableAttributes;
+  listeners: DraggableSyntheticListeners;
+};
+
+/** Một dòng kéo được: chỉ dịch theo trục dọc; dòng đang kéo nổi lên trên với bóng đổ. */
+function SortableRow({
+  id,
+  disabled,
+  className,
+  ariaSelected,
+  children,
+}: {
+  id: UniqueIdentifier;
+  disabled: boolean;
+  className: string;
+  ariaSelected?: boolean;
+  children: (handle: SortableHandle) => ReactNode;
+}) {
+  const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
+    id,
+    disabled,
+  });
+
+  return (
+    <tr
+      ref={setNodeRef}
+      aria-selected={ariaSelected}
+      style={{ transform: CSS.Translate.toString(transform ? { ...transform, x: 0 } : null), transition }}
+      className={`${className} ${isDragging ? "relative z-20 !bg-admin-primaryLight shadow-lg" : ""}`}
+    >
+      {children({ setActivatorNodeRef, attributes, listeners })}
+    </tr>
   );
 }
 
