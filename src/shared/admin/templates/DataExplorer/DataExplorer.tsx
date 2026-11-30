@@ -1,19 +1,22 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { CircleCheck, CircleAlert, GripVertical, LoaderCircle } from "lucide-react";
 
 import { StatusPopup } from "@/shared/components/StatusPopup";
 
-import type { DataExplorerColumn, DataExplorerLoadPage } from "./data-explorer.types";
+import type { DataExplorerColumn, DataExplorerLoadPage, DataExplorerReorder } from "./data-explorer.types";
 import { DataExplorerTable } from "./DataExplorerTable";
 import { DataExplorerToolbar } from "./DataExplorerToolbar";
 import { useDataExplorer } from "./useDataExplorer";
+import { useDataExplorerReorder } from "./useDataExplorerReorder";
 
 export type {
   DataExplorerColumn,
   DataExplorerLoadPage,
   DataExplorerPage,
   DataExplorerPageQuery,
+  DataExplorerReorder,
 } from "./data-explorer.types";
 export { DataExplorerFilterSelect } from "./DataExplorerToolbar";
 
@@ -62,6 +65,11 @@ export type DataExplorerProps<T> = {
   totalLabel?: string;
   /** Từ khóa tìm kiếm ban đầu, dùng cho deep-link từ màn khác. */
   initialSearchTerm?: string;
+  /**
+   * Kéo-thả sắp xếp ngay trên bảng (chỉ chế độ `rows`): cột STT có tay nắm + ô số gõ được, thả là tự lưu,
+   * có Hoàn tác. Tự khóa khi đang tìm kiếm hoặc sắp theo cột (thứ tự trên màn khi đó không phải thứ tự thật).
+   */
+  reorder?: DataExplorerReorder<T>;
 };
 
 /**
@@ -92,15 +100,28 @@ export function DataExplorer<T>({
   bulkActions,
   totalLabel = "bản ghi",
   initialSearchTerm,
+  reorder,
 }: DataExplorerProps<T>) {
+  const canReorderMode = Boolean(reorder) && !loadPage;
+  const ordering = useDataExplorerReorder({ rows, getRowId, reorder: canReorderMode ? reorder : undefined });
+
   const explorer = useDataExplorer({
     columns,
     getRowId,
-    rows,
+    rows: canReorderMode ? ordering.orderedRows : rows,
     getSearchableText,
     loadPage,
     initialSearchTerm,
+    showAllRows: canReorderMode,
   });
+
+  const reorderBlockedReason = !canReorderMode
+    ? undefined
+    : explorer.appliedSearch
+      ? "Xóa ô tìm kiếm để kéo-thả sắp xếp."
+      : explorer.sort
+        ? "Bỏ sắp xếp theo cột (bấm tiêu đề cột tới khi hết mũi tên) để kéo-thả."
+        : reorder?.disabledReason;
 
   const [pendingDeleteRow, setPendingDeleteRow] = useState<T | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -201,10 +222,19 @@ export function DataExplorer<T>({
           onToggleVisible={explorer.toggleVisibleSelection}
           editHref={editHref}
           onRequestDelete={onDelete ? setPendingDeleteRow : undefined}
+          reorder={
+            canReorderMode
+              ? { enabled: !reorderBlockedReason, disabledHint: reorderBlockedReason, onMove: ordering.move }
+              : undefined
+          }
         />
       </div>
 
-      <div className="flex min-h-12 items-center justify-end border-b border-admin-border px-3 py-3 text-admin-lg text-admin-text">
+      <div className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-admin-border px-3 py-3 text-admin-lg text-admin-text">
+        <div className="min-w-0 text-admin-sm" aria-live="polite">
+          {canReorderMode && showTotal && <ReorderStatusLine ordering={ordering} blockedReason={reorderBlockedReason} />}
+        </div>
+
         {showTotal && (
           <span aria-live="polite">
             {/* Server không trả tổng (vd. lọc thêm phía client) thì báo số đã tải thay vì đoán tổng. */}
@@ -247,5 +277,60 @@ export function DataExplorer<T>({
         }}
       />
     </div>
+  );
+}
+
+/** Dòng trạng thái kéo-thả ở chân bảng: gợi ý cách dùng / đang lưu / đã lưu + Hoàn tác / lỗi + Thử lại. */
+function ReorderStatusLine({
+  ordering,
+  blockedReason,
+}: {
+  ordering: ReturnType<typeof useDataExplorerReorder<unknown>>;
+  blockedReason?: string;
+}) {
+  const { status } = ordering;
+  const linkClassName = "font-semibold text-admin-primary hover:underline";
+
+  if (status.kind === "saving") {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-admin-textSecondary">
+        <LoaderCircle className="size-4 animate-spin text-admin-primary" aria-hidden="true" />
+        Đang lưu thứ tự...
+      </span>
+    );
+  }
+
+  if (status.kind === "saved") {
+    return (
+      <span className="inline-flex flex-wrap items-center gap-2 text-admin-successText">
+        <CircleCheck className="size-4" aria-hidden="true" />
+        Đã lưu thứ tự.
+        <button type="button" onClick={ordering.undo} className={linkClassName}>
+          Hoàn tác
+        </button>
+      </span>
+    );
+  }
+
+  if (status.kind === "error") {
+    return (
+      <span role="alert" className="inline-flex flex-wrap items-center gap-2 text-admin-dangerText">
+        <CircleAlert className="size-4" aria-hidden="true" />
+        Không lưu được thứ tự ({status.message}) — đã trả về thứ tự cũ.
+        <button type="button" onClick={ordering.retry} className={linkClassName}>
+          Thử lại
+        </button>
+        <button type="button" onClick={ordering.dismiss} className="text-admin-textSecondary hover:underline">
+          Đóng
+        </button>
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1.5 text-admin-textSecondary">
+      <GripVertical className="size-4" aria-hidden="true" />
+      {blockedReason ?? "Kéo tay nắm hoặc gõ số ở cột STT để đổi thứ tự — tự lưu."}
+    </span>
   );
 }
