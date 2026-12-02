@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronDown, ChevronsLeft, ChevronsRight } from "lucide-react";
 
+import type { ReactNode } from "react";
+
 import { useAdminAuth } from "@/features/admin-auth";
 import { resolveNavigationIcon, type AdminMenuTreeNode } from "@/features/navigation";
 
@@ -61,8 +63,8 @@ type AdminSidebarProps = {
 
 /**
  * Sidebar Admin — cây menu lấy từ Backend (GET /navigation/me), đã lọc sẵn theo quyền của admin đang đăng nhập.
- * Desktop: thanh module tối, CHỈ liệt kê cấp 1 (module); các màn con của module đang mở nằm ở panel "Nhóm dữ liệu"
- * (AdminSubNav). Mobile: drawer đầy đủ cây menu. Thêm/sửa mục menu ở Admin → Hệ thống → Menu quản trị, không sửa code.
+ * Desktop: thanh module tối; module có màn con thì sổ ra/thu lại ngay dưới nó (chỉ module đang dùng mới mở). Panel "Nhóm dữ liệu"
+ * bên cạnh KHÔNG phải menu — đó là bộ lọc theo nhóm của màn đang mở (AdminGroupPanel). Mobile: drawer đầy đủ cây menu. Thêm/sửa mục menu ở Admin → Hệ thống → Menu quản trị, không sửa code.
  */
 export function AdminSidebar({
   menuItems,
@@ -76,6 +78,8 @@ export function AdminSidebar({
   const pathname = usePathname();
   const { user } = useAdminAuth();
   const [openGroupTitles, setOpenGroupTitles] = useState<Set<string>>(new Set());
+  // Desktop: module nào đang sổ ra (hiện các màn con). Module chứa trang hiện tại tự sổ, người dùng vẫn thu lại được.
+  const [openModuleIds, setOpenModuleIds] = useState<Set<string>>(new Set());
 
   // Đóng drawer mobile khi đổi route.
   useEffect(() => {
@@ -96,6 +100,22 @@ export function AdminSidebar({
       prev.has(activeGroupTitle) ? prev : new Set(prev).add(activeGroupTitle),
     );
   }, [activeGroupTitle]);
+
+  const activeModuleId = menuItems.find((item) => containsActiveRoute(item, pathname))?.id ?? null;
+
+  useEffect(() => {
+    if (!activeModuleId) return;
+    setOpenModuleIds((prev) => (prev.has(activeModuleId) ? prev : new Set(prev).add(activeModuleId)));
+  }, [activeModuleId]);
+
+  function toggleModule(id: string) {
+    setOpenModuleIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   function toggleGroup(title: string) {
     setOpenGroupTitles((prev) => {
@@ -178,33 +198,102 @@ export function AdminSidebar({
     );
   }
 
+  /** Màn con của module (đã sổ ra): link; mục chỉ là tiêu đề nhóm (route null + có con) → heading + các con. */
+  function renderModuleChildren(items: AdminMenuTreeNode[]): ReactNode {
+    return items.map((child) => {
+      if (!child.route && child.children.length > 0) {
+        return (
+          <div key={child.id} className="mt-1.5 flex flex-col gap-0.5">
+            <span className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-admin-railMuted">
+              {child.name}
+            </span>
+            {renderModuleChildren(child.children)}
+          </div>
+        );
+      }
+
+      const isActive = isRouteActive(child.route, pathname);
+      const ChildIcon = resolveNavigationIcon(child.icon);
+
+      return (
+        <Link
+          key={child.id}
+          href={child.route ?? "#"}
+          aria-current={isActive ? "page" : undefined}
+          className={`flex h-8 items-center gap-2 rounded-admin px-2.5 text-admin-sm outline-none transition-colors duration-admin focus-visible:ring-2 focus-visible:ring-admin-focus ${
+            isActive
+              ? "bg-admin-surface font-semibold text-admin-text"
+              : "text-admin-railMuted hover:bg-admin-railBorder hover:text-white"
+          }`}
+        >
+          {ChildIcon && <ChildIcon className="size-3.5 shrink-0" />}
+          <span className="truncate">{child.name}</span>
+        </Link>
+      );
+    });
+  }
+
   function renderModule(item: AdminMenuTreeNode) {
     const isActive = containsActiveRoute(item, pathname);
     const Icon = resolveNavigationIcon(item.icon);
-    const href = firstRoute(item);
+    const hasChildren = item.children.length > 0;
+    const iconNode = Icon ? (
+      <Icon className="size-4 shrink-0" />
+    ) : (
+      <span className="flex size-4 shrink-0 items-center justify-center text-admin-xs">{item.name.charAt(0)}</span>
+    );
 
+    // Thanh thu gọn (chỉ icon) hoặc module không có màn con: link thẳng.
+    if (isCollapsed || !hasChildren) {
+      return (
+        <Link
+          key={item.id}
+          href={firstRoute(item) ?? "#"}
+          title={isCollapsed ? item.name : undefined}
+          aria-label={isCollapsed ? item.name : undefined}
+          aria-current={isActive ? "page" : undefined}
+          className={`flex h-9 items-center gap-2.5 rounded-admin text-admin-base outline-none transition-colors duration-admin focus-visible:ring-2 focus-visible:ring-admin-focus ${
+            isCollapsed ? "justify-center px-0" : "px-2.5"
+          } ${
+            isActive
+              ? "bg-admin-surface font-semibold text-admin-text"
+              : "text-admin-railText hover:bg-admin-railBorder hover:text-white"
+          }`}
+        >
+          {iconNode}
+          {!isCollapsed && <span className="truncate">{item.name}</span>}
+        </Link>
+      );
+    }
+
+    // Module có màn con: bấm để sổ ra / thu lại các màn con ngay dưới nó.
+    const isOpen = openModuleIds.has(item.id);
     return (
-      <Link
-        key={item.id}
-        href={href ?? "#"}
-        title={isCollapsed ? item.name : undefined}
-        aria-label={isCollapsed ? item.name : undefined}
-        aria-current={isActive ? "page" : undefined}
-        className={`flex h-9 items-center gap-2.5 rounded-admin text-admin-base outline-none transition-colors duration-admin focus-visible:ring-2 focus-visible:ring-admin-focus ${
-          isCollapsed ? "justify-center px-0" : "px-2.5"
-        } ${
-          isActive
-            ? "bg-admin-surface font-semibold text-admin-text"
-            : "text-admin-railText hover:bg-admin-railBorder hover:text-white"
-        }`}
-      >
-        {Icon ? (
-          <Icon className="size-4 shrink-0" />
-        ) : (
-          <span className="flex size-4 shrink-0 items-center justify-center text-admin-xs">{item.name.charAt(0)}</span>
+      <div key={item.id} className="flex flex-col gap-0.5">
+        <button
+          type="button"
+          onClick={() => toggleModule(item.id)}
+          aria-expanded={isOpen}
+          className={`flex h-9 items-center gap-2.5 rounded-admin px-2.5 text-left text-admin-base outline-none transition-colors duration-admin focus-visible:ring-2 focus-visible:ring-admin-focus ${
+            isActive && !isOpen
+              ? "bg-admin-surface font-semibold text-admin-text"
+              : "text-admin-railText hover:bg-admin-railBorder hover:text-white"
+          } ${isActive && isOpen ? "font-semibold text-white" : ""}`}
+        >
+          {iconNode}
+          <span className="truncate">{item.name}</span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`ml-auto size-3.5 shrink-0 text-admin-railMuted transition-transform duration-200 ${isOpen ? "" : "-rotate-90"}`}
+          />
+        </button>
+
+        {isOpen && (
+          <div className="ml-4 flex flex-col gap-0.5 border-l border-admin-railBorder pb-1 pl-2">
+            {renderModuleChildren(item.children)}
+          </div>
         )}
-        {!isCollapsed && <span className="truncate">{item.name}</span>}
-      </Link>
+      </div>
     );
   }
 

@@ -4,36 +4,36 @@ import { usePathname } from "next/navigation";
 import { PanelLeft } from "lucide-react";
 
 import type { AdminMenuTreeNode } from "@/features/navigation";
+import { useAdminPanelHost } from "@/shared/admin/templates/AdminPanelSlot";
 
 import { findActiveTrail } from "./admin-menu";
 
 type AdminHeaderProps = {
   menuItems: AdminMenuTreeNode[];
-  /** Module đang mở có màn con nên có panel "Nhóm dữ liệu" để ẩn/hiện. */
-  hasSubNav?: boolean;
-  isSubNavOpen?: boolean;
-  onToggleSubNav?: () => void;
 };
 
 /**
  * Header ngữ cảnh module: đường dẫn (Module / Màn hình) lấy từ cây menu theo route hiện tại + nút ẩn/hiện panel
- * "Nhóm dữ liệu". Tính năng chung của cả hệ thống (cỡ chữ, ngôn ngữ, đăng xuất, version) nằm ở AdminSystemBar.
+ * "Nhóm dữ liệu" (chỉ hiện khi màn đang mở có panel). Tính năng chung của cả hệ thống (cỡ chữ, ngôn ngữ, đăng xuất,
+ * version) nằm ở AdminSystemBar.
  */
-export function AdminHeader({ menuItems, hasSubNav = false, isSubNavOpen = true, onToggleSubNav }: AdminHeaderProps) {
+export function AdminHeader({ menuItems }: AdminHeaderProps) {
   const pathname = usePathname();
+  const { isClaimed, isHidden, toggleHidden } = useAdminPanelHost();
   const trail = findActiveTrail(menuItems, pathname);
+  const isPanelOpen = !isHidden;
 
   return (
     <div className="flex h-10 shrink-0 items-center gap-2 border-b border-admin-border bg-admin-bg px-4 text-admin-sm">
-      {hasSubNav && (
+      {isClaimed && (
         <button
           type="button"
-          onClick={onToggleSubNav}
-          aria-pressed={isSubNavOpen}
-          aria-label={isSubNavOpen ? "Ẩn nhóm dữ liệu" : "Hiện nhóm dữ liệu"}
-          title={isSubNavOpen ? "Ẩn nhóm dữ liệu" : "Hiện nhóm dữ liệu"}
+          onClick={toggleHidden}
+          aria-pressed={isPanelOpen}
+          aria-label={isPanelOpen ? "Ẩn nhóm dữ liệu" : "Hiện nhóm dữ liệu"}
+          title={isPanelOpen ? "Ẩn nhóm dữ liệu" : "Hiện nhóm dữ liệu"}
           className={`hidden size-7 items-center justify-center rounded-admin text-admin-textSecondary outline-none transition-colors duration-admin hover:bg-admin-subtle hover:text-admin-text focus-visible:ring-2 focus-visible:ring-admin-focus md:flex ${
-            isSubNavOpen ? "bg-admin-subtle text-admin-text" : ""
+            isPanelOpen ? "bg-admin-subtle text-admin-text" : ""
           }`}
         >
           <PanelLeft className="size-4" />

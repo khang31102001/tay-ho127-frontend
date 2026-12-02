@@ -11,10 +11,11 @@ type DataExplorerToolbarProps = {
   searchPlaceholder: string;
   onSearchChange: (value: string) => void;
   onSearchSubmit: () => void;
+  /** Ô chọn nhóm dữ liệu — chỉ khi panel Nhóm dữ liệu đang ẩn/không có. */
+  groupSelector?: ReactNode;
   filters?: ReactNode;
   advancedFilters?: ReactNode;
   quickActions?: ReactNode;
-  utilities?: ReactNode;
 };
 
 /**
@@ -26,10 +27,10 @@ export function DataExplorerToolbar({
   searchPlaceholder,
   onSearchChange,
   onSearchSubmit,
+  groupSelector,
   filters,
   advancedFilters,
   quickActions,
-  utilities,
 }: DataExplorerToolbarProps) {
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
   const advancedPanelId = useId();
@@ -62,6 +63,8 @@ export function DataExplorerToolbar({
           </button>
         </form>
 
+        {groupSelector}
+
         {filters}
 
         {advancedFilters && (
@@ -79,7 +82,6 @@ export function DataExplorerToolbar({
 
         {quickActions}
 
-        {utilities && <UtilitiesMenu>{utilities}</UtilitiesMenu>}
       </div>
 
       {advancedFilters && (
@@ -96,10 +98,11 @@ export function DataExplorerToolbar({
 }
 
 /**
- * Menu "Tiện ích". Nội dung luôn được mount (chỉ ẩn bằng `hidden`) vì các mục như Nhập file giữ state và dialog
+ * Menu thả xuống "Thao tác" trên thanh lệnh của Explorer (xuất danh sách, nhập file, thao tác theo dòng đang chọn...).
+ * Nội dung luôn được mount (chỉ ẩn bằng `hidden`) vì các mục như Nhập file giữ state và dialog
  * (render qua portal) bên trong — unmount khi đóng menu sẽ làm mất dialog đang mở.
  */
-function UtilitiesMenu({ children }: { children: ReactNode }) {
+export function DataExplorerActionsMenu({ label = "Thao tác", children }: { label?: string; children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -130,9 +133,9 @@ function UtilitiesMenu({ children }: { children: ReactNode }) {
         aria-expanded={isOpen}
         aria-controls={menuId}
         onClick={() => setIsOpen((open) => !open)}
-        className={adminButtonClassName.outline}
+        className={adminButtonClassName.secondary}
       >
-        Tiện ích
+        {label}
         <ChevronDown className="size-4" aria-hidden="true" />
       </button>
 

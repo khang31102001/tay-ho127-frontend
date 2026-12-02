@@ -17,6 +17,8 @@ export type DataExplorerColumn<T> = {
   sortValue?: (row: T) => string | number | boolean | null | undefined;
   /** `false` để tắt sắp xếp cột dù có giá trị. */
   sortable?: boolean;
+  /** Giá trị của cột khi "Xuất danh sách (CSV)" (cột hiển thị bằng JSX/ngày/trạng thái nên cho chữ dễ đọc). Không truyền thì dùng `sortValue` hoặc `row[key]`. */
+  exportValue?: (row: T) => string | number | boolean | null | undefined;
 };
 
 export type DataExplorerSortDirection = "asc" | "desc";
@@ -74,3 +76,39 @@ export type DataExplorerDetail<T> = {
   /** Chú thích ngắn bên phải hàng tab (vd. mã đơn · tên khách). */
   getTitle?: (row: T) => ReactNode;
 };
+
+/**
+ * Nhóm dữ liệu để LỌC theo nghiệp vụ của màn (hiện ở panel "Nhóm dữ liệu" bên trái): chọn một nhóm thì lưới chỉ còn
+ * bản ghi thuộc nhóm đó. Chỉ chế độ `rows` (dữ liệu đã tải đủ). Số đếm do template tự tính từ `rows`.
+ */
+export type DataExplorerPanelGroups<T> = {
+  /** Tiêu đề mục trong panel, vd. "Trạng thái", "Module". */
+  title: string;
+  options: { id: string; label: string }[];
+  /** Bản ghi có thuộc nhóm `optionId` không. */
+  belongsTo: (row: T, optionId: string) => boolean;
+};
+
+/**
+ * Gom bản ghi trên lưới thành các nhóm có tiêu đề, bấm để thu/mở (chỉ chế độ `rows`). Bản ghi cùng nhóm nên nằm
+ * liền nhau trong `rows`; thứ tự nhóm = thứ tự xuất hiện đầu tiên.
+ */
+export type DataExplorerRowGroups<T> = {
+  /** Nhóm theo cái gì — hiện ở chân bảng, vd. "Tháng tạo". */
+  title: string;
+  getKey: (row: T) => string;
+  getLabel: (key: string, rows: T[]) => ReactNode;
+  /** Mặc định lúc mới vào màn: mở nhóm đầu / không mở nhóm nào / mở hết. Mặc định "first". */
+  defaultOpen?: "first" | "none" | "all";
+};
+
+/** Một mục của menu chuột phải. */
+export type DataExplorerMenuItem =
+  | "separator"
+  | {
+      id: string;
+      label: string;
+      onSelect: () => void;
+      danger?: boolean;
+      disabled?: boolean;
+    };
