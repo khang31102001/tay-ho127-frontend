@@ -46,3 +46,31 @@ export type DataExplorerPage<T> = {
  * (module bọc bằng useCallback theo bộ lọc => đổi bộ lọc là tải lại từ trang 1).
  */
 export type DataExplorerLoadPage<T> = (query: DataExplorerPageQuery, signal: AbortSignal) => Promise<DataExplorerPage<T>>;
+
+/**
+ * Bật kéo-thả sắp xếp ngay trên bảng (chỉ chế độ `rows`). Cột "#" thành cột STT: tay nắm kéo + ô số thứ tự
+ * gõ được. Thả xong là tự lưu (không có nút Lưu), có Hoàn tác; lỗi thì bảng tự trả về thứ tự cũ.
+ */
+export type DataExplorerReorder<T> = {
+  /** Lưu thứ tự mới của TOÀN BỘ danh sách (đã sắp). Ném lỗi để template hoàn tác và báo lỗi. */
+  onReorder: (orderedRows: T[]) => Promise<void>;
+  /** Domain tạm khóa kéo-thả (vd. đang lọc theo trạng thái) — hiện câu này làm gợi ý. */
+  disabledReason?: string;
+};
+
+export type DataExplorerDetailTab<T> = {
+  id: string;
+  label: string;
+  /** Nội dung của tab cho dòng đang chọn — thường là một bảng nhỏ. */
+  render: (row: T) => ReactNode;
+};
+
+/**
+ * Các bảng liên quan hiện ngay dưới bảng chính khi bấm một dòng (master–detail), không rời danh sách.
+ * Domain khai báo tab; bấm lại dòng đang chọn thì bỏ chọn.
+ */
+export type DataExplorerDetail<T> = {
+  tabs: DataExplorerDetailTab<T>[];
+  /** Chú thích ngắn bên phải hàng tab (vd. mã đơn · tên khách). */
+  getTitle?: (row: T) => ReactNode;
+};

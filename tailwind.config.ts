@@ -49,6 +49,10 @@ const config: Config= {
           warningText: "rgb(var(--admin-warning-text-rgb) / <alpha-value>)",
           accent: "rgb(var(--admin-accent-rgb) / <alpha-value>)",
           overlayWarm: "rgb(var(--admin-overlay-warm-rgb) / <alpha-value>)",
+          railBg: "rgb(var(--admin-rail-bg-rgb) / <alpha-value>)",
+          railBorder: "rgb(var(--admin-rail-border-rgb) / <alpha-value>)",
+          railText: "rgb(var(--admin-rail-text-rgb) / <alpha-value>)",
+          railMuted: "rgb(var(--admin-rail-muted-rgb) / <alpha-value>)",
         },
       },
       // Typography Admin: cỡ chữ thống nhất cho toolbar/bảng/form.

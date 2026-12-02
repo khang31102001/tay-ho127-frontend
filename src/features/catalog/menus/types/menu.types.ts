@@ -11,4 +11,6 @@ export type ManagedMenu = {
   code: string;
   name: string;
   status: EntityStatus;
+  /** Vị trí trong danh sách (1..n) — cũng là thứ tự các khu thực đơn trên /thuc-don. Chỉ đọc, đổi bằng kéo-thả. */
+  sortOrder?: number;
 };

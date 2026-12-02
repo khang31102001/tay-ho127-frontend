@@ -29,6 +29,8 @@ type UseDataExplorerParams<T> = {
   loadPage?: DataExplorerLoadPage<T>;
   /** Giá trị tìm kiếm ban đầu — dùng khi màn khác deep-link vào Explorer kèm từ khóa. */
   initialSearchTerm?: string;
+  /** Chế độ client: hiện đủ mọi dòng thay vì hiện dần 10 dòng (bật khi kéo-thả sắp xếp, để kéo được tới cuối). */
+  showAllRows?: boolean;
 };
 
 type ServerPhase = "loading" | "idle" | "loading-more" | "error" | "error-more";
@@ -70,6 +72,7 @@ export function useDataExplorer<T>({
   getSearchableText,
   loadPage,
   initialSearchTerm = "",
+  showAllRows = false,
 }: UseDataExplorerParams<T>) {
   const isServerMode = Boolean(loadPage);
 
@@ -206,9 +209,9 @@ export function useDataExplorer<T>({
 
   // ---- Đầu ra chung ----
 
-  const visibleRows = isServerMode ? serverState.items : clientRows.slice(0, visibleCount);
+  const visibleRows = isServerMode ? serverState.items : showAllRows ? clientRows : clientRows.slice(0, visibleCount);
   const totalItems = isServerMode ? serverState.totalItems : clientRows.length;
-  const hasMore = isServerMode ? serverState.hasMore : visibleCount < clientRows.length;
+  const hasMore = isServerMode ? serverState.hasMore : !showAllRows && visibleCount < clientRows.length;
   const isInitialLoading = isServerMode && serverState.phase === "loading";
   const isLoadingMore = isServerMode && serverState.phase === "loading-more";
   const initialError = isServerMode && serverState.phase === "error" ? serverState.error : null;

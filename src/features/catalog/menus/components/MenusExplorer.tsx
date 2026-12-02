@@ -18,7 +18,7 @@ const columns: DataExplorerColumn<ManagedMenu>[] = [
 ];
 
 export function MenusExplorer() {
-  const { menus, isLoading, loadError, handleDelete } = useMenusExplorer();
+  const { menus, isLoading, loadError, handleDelete, handleReorder, reload } = useMenusExplorer();
   const { hasPermission } = useAdminAuth();
 
   return (
@@ -36,6 +36,10 @@ export function MenusExplorer() {
       onDelete={hasPermission("sales-menus.delete") ? handleDelete : undefined}
       loadError={loadError}
       emptyState="Chưa có thực đơn nào."
+      totalLabel="thực đơn"
+      onRetry={reload}
+      // Thứ tự danh sách = thứ tự các khu thực đơn trên /thuc-don: kéo-thả / gõ STT ngay trên bảng, tự lưu.
+      reorder={hasPermission("sales-menus.update") ? { onReorder: handleReorder } : undefined}
     />
   );
 }
