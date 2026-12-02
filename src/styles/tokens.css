@@ -95,7 +95,7 @@
   /* Kích thước & hiệu ứng. */
   --admin-radius: 6px;
   --admin-control-height: 34px;
-  --admin-row-height: 40px;
+  --admin-row-height: 34px;
   --admin-shadow-dropdown: 0 8px 24px rgba(24, 24, 27, 0.12);
   --admin-transition: 150ms;
 

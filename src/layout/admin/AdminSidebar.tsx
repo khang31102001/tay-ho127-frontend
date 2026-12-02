@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronDown, ChevronsLeft, ChevronsRight } from "lucide-react";
 
+import { useAdminAuth } from "@/features/admin-auth";
 import { resolveNavigationIcon, type AdminMenuTreeNode } from "@/features/navigation";
 
 import { containsActiveRoute, firstRoute, isRouteActive } from "./admin-menu";
@@ -73,6 +74,7 @@ export function AdminSidebar({
   onToggleCollapse,
 }: AdminSidebarProps) {
   const pathname = usePathname();
+  const { user } = useAdminAuth();
   const [openGroupTitles, setOpenGroupTitles] = useState<Set<string>>(new Set());
 
   // Đóng drawer mobile khi đổi route.
@@ -224,7 +226,15 @@ export function AdminSidebar({
           }`}
         >
           {!isCollapsed && (
-            <span className="truncate whitespace-nowrap text-admin-base font-semibold text-white">Tây Hồ 127</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="flex size-6 shrink-0 items-center justify-center rounded-admin bg-white text-admin-xs font-bold text-admin-text"
+              >
+                T
+              </span>
+              <span className="truncate whitespace-nowrap text-admin-base font-semibold text-white">Tây Hồ 127</span>
+            </span>
           )}
           <button
             type="button"
@@ -244,6 +254,26 @@ export function AdminSidebar({
           {loadError && !isCollapsed && <span className="px-2.5 text-admin-sm text-red-300">{loadError}</span>}
           {menuItems.map((item) => renderModule(item))}
         </nav>
+
+        <div
+          className={`flex shrink-0 items-center gap-2 border-t border-admin-railBorder py-3 ${
+            isCollapsed ? "justify-center px-0" : "px-3.5"
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            title={isCollapsed ? user?.name : undefined}
+            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-admin-railBorder text-admin-xs font-semibold text-white"
+          >
+            {user?.name?.trim().charAt(0).toUpperCase() ?? "?"}
+          </span>
+          {!isCollapsed && (
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate text-admin-sm font-medium text-white">{user?.name}</span>
+              <span className="truncate text-admin-xs text-admin-railMuted">{user?.roles.join(", ")}</span>
+            </span>
+          )}
+        </div>
       </aside>
 
       {/* =====================================================

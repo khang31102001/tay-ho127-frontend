@@ -355,7 +355,7 @@ export function DataExplorerTable<T>({
               </th>
             )}
 
-            <th scope="col" className={`${reorder ? "w-32 px-2" : "w-12 px-3"} py-3 text-left font-bold`}>
+            <th scope="col" className={`${reorder ? "w-32 px-2" : "w-12 px-3"} py-2 text-left font-medium text-admin-textSecondary`}>
               {reorder ? "STT" : "#"}
             </th>
 
@@ -370,7 +370,7 @@ export function DataExplorerTable<T>({
             ))}
 
             {hasRowActions && (
-              <th scope="col" className="sticky right-0 bg-admin-tableHeader px-3 py-3 text-right font-bold">
+              <th scope="col" className="sticky right-0 bg-admin-tableHeader px-3 py-2 text-right font-medium text-admin-textSecondary">
                 Thao tác
               </th>
             )}
@@ -475,7 +475,7 @@ function HeaderCell<T>({
 
   if (!isSortable) {
     return (
-      <th scope="col" className={`whitespace-nowrap px-3 py-3 font-bold ${alignClass} ${column.className ?? ""}`}>
+      <th scope="col" className={`whitespace-nowrap px-3 py-2 font-medium text-admin-textSecondary ${alignClass} ${column.className ?? ""}`}>
         {column.header}
       </th>
     );
@@ -487,12 +487,12 @@ function HeaderCell<T>({
     <th
       scope="col"
       aria-sort={direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none"}
-      className={`whitespace-nowrap px-3 py-3 font-bold ${alignClass} ${column.className ?? ""}`}
+      className={`whitespace-nowrap px-3 py-2 font-medium text-admin-textSecondary ${alignClass} ${column.className ?? ""}`}
     >
       <button
         type="button"
         onClick={() => onToggleSort(column.key)}
-        className={`inline-flex items-center gap-1 rounded-admin font-bold outline-none focus-visible:ring-2 focus-visible:ring-admin-focus/50 ${
+        className={`inline-flex items-center gap-1 rounded-admin font-medium outline-none focus-visible:ring-2 focus-visible:ring-admin-focus/50 ${
           column.align === "right" ? "flex-row-reverse" : ""
         }`}
       >
