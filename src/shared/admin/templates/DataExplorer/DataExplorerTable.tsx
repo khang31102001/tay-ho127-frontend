@@ -15,7 +15,7 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowDown, ArrowUp, ArrowUpDown, GripVertical, LoaderCircle, Pencil, RotateCw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, GripVertical, LoaderCircle, Pencil, RotateCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { PositionInput } from "../SortableList/PositionInput";
@@ -68,6 +68,14 @@ type DataExplorerTableProps<T> = {
   onRowClick?: (row: T) => void;
   /** Có khung chi tiết bên dưới nên bảng thấp hơn để cả hai cùng vừa màn hình. */
   hasDetailPanel?: boolean;
+  /** Gom dòng thành nhóm thu/mở được (không dùng chung với `reorder`). */
+  sections?: DataExplorerTableSections<T>;
+};
+
+export type DataExplorerTableSections<T> = {
+  items: { key: string; label: ReactNode; rows: T[] }[];
+  isOpen: (key: string) => boolean;
+  onToggle: (key: string) => void;
 };
 
 export type DataExplorerTableReorder = {
@@ -125,6 +133,7 @@ export function DataExplorerTable<T>({
   activeRowId = null,
   onRowClick,
   hasDetailPanel = false,
+  sections,
 }: DataExplorerTableProps<T>) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -201,7 +210,7 @@ export function DataExplorerTable<T>({
 
     if (rows.length === 0) return renderBodyState(emptyContent);
 
-    const body = rows.map((row, index) => {
+    const renderRow = (row: T, index: number): ReactNode => {
       const rowId = getRowId(row);
       const isSelected = selectedIds.has(rowId);
       const isActive = activeRowId !== null && activeRowId === rowId;
@@ -277,7 +286,13 @@ export function DataExplorerTable<T>({
 
       if (!reorder) {
         return (
-          <tr key={rowId} aria-selected={isSelectable ? isSelected : undefined} className={rowClassName} onClick={handleRowClick}>
+          <tr
+            key={rowId}
+            data-row-id={String(rowId)}
+            aria-selected={isSelectable ? isSelected : undefined}
+            className={rowClassName}
+            onClick={handleRowClick}
+          >
             {renderCells(<td className="w-12 px-3 text-admin-textSecondary">{index + 1}</td>)}
           </tr>
         );
@@ -314,7 +329,36 @@ export function DataExplorerTable<T>({
           }
         </SortableRow>
       );
-    });
+    };
+
+    function renderSections(): ReactNode {
+      let counter = 0;
+      return (sections?.items ?? []).flatMap((section) => {
+        const isOpen = sections?.isOpen(section.key) ?? false;
+        const header = (
+          <tr key={`group-${section.key}`} data-group-key={section.key} className="border-b border-admin-border bg-admin-tableHeader">
+            <td colSpan={columnCount} className="px-1.5">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => sections?.onToggle(section.key)}
+                className="flex h-8 w-full items-center gap-2 rounded-admin px-1.5 text-left text-admin-base font-semibold text-admin-text outline-none transition-colors duration-admin hover:bg-admin-border/60 focus-visible:ring-2 focus-visible:ring-admin-focus"
+              >
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`size-3.5 shrink-0 text-admin-textSecondary transition-transform duration-admin ${isOpen ? "" : "-rotate-90"}`}
+                />
+                <span className="truncate">{section.label}</span>
+                <span className="font-normal text-admin-muted">· {section.rows.length}</span>
+              </button>
+            </td>
+          </tr>
+        );
+        return isOpen ? [header, ...section.rows.map((row) => renderRow(row, counter++))] : [header];
+      });
+    }
+
+    const body = sections ? renderSections() : rows.map(renderRow);
 
     return reorder ? (
       <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
@@ -355,7 +399,7 @@ export function DataExplorerTable<T>({
               </th>
             )}
 
-            <th scope="col" className={`${reorder ? "w-32 px-2" : "w-12 px-3"} py-3 text-left font-bold`}>
+            <th scope="col" className={`${reorder ? "w-32 px-2" : "w-12 px-3"} py-2 text-left font-medium text-admin-textSecondary`}>
               {reorder ? "STT" : "#"}
             </th>
 
@@ -370,7 +414,7 @@ export function DataExplorerTable<T>({
             ))}
 
             {hasRowActions && (
-              <th scope="col" className="sticky right-0 bg-admin-tableHeader px-3 py-3 text-right font-bold">
+              <th scope="col" className="sticky right-0 bg-admin-tableHeader px-3 py-2 text-right font-medium text-admin-textSecondary">
                 Thao tác
               </th>
             )}
@@ -475,7 +519,7 @@ function HeaderCell<T>({
 
   if (!isSortable) {
     return (
-      <th scope="col" className={`whitespace-nowrap px-3 py-3 font-bold ${alignClass} ${column.className ?? ""}`}>
+      <th scope="col" className={`whitespace-nowrap px-3 py-2 font-medium text-admin-textSecondary ${alignClass} ${column.className ?? ""}`}>
         {column.header}
       </th>
     );
@@ -487,12 +531,12 @@ function HeaderCell<T>({
     <th
       scope="col"
       aria-sort={direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none"}
-      className={`whitespace-nowrap px-3 py-3 font-bold ${alignClass} ${column.className ?? ""}`}
+      className={`whitespace-nowrap px-3 py-2 font-medium text-admin-textSecondary ${alignClass} ${column.className ?? ""}`}
     >
       <button
         type="button"
         onClick={() => onToggleSort(column.key)}
-        className={`inline-flex items-center gap-1 rounded-admin font-bold outline-none focus-visible:ring-2 focus-visible:ring-admin-focus/50 ${
+        className={`inline-flex items-center gap-1 rounded-admin font-medium outline-none focus-visible:ring-2 focus-visible:ring-admin-focus/50 ${
           column.align === "right" ? "flex-row-reverse" : ""
         }`}
       >

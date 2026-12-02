@@ -23,6 +23,7 @@ import {
   OrderItemsRelatedTable,
   OrderPaymentRelatedTable,
 } from "./OrderRelatedTables";
+import { OrderRowCommands } from "./OrderRowCommands";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { PaymentStatusBadge } from "./PaymentStatusBadge";
 
@@ -101,6 +102,7 @@ export function OrdersExplorer() {
       emptyState="Chưa có đơn hàng nào."
       totalLabel="đơn"
       detail={orderDetail}
+      rowCommands={(order, { reload }) => <OrderRowCommands order={order} onChanged={reload} />}
       filters={
         <>
           <DataExplorerFilterSelect

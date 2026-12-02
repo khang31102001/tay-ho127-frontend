@@ -20,7 +20,7 @@ export function DataExplorerDetailPanel<T>({ detail, row }: DataExplorerDetailPa
   const activeTab = detail.tabs.find((tab) => tab.id === activeTabId) ?? detail.tabs[0];
 
   return (
-    <section aria-label="Chi tiết dòng đang chọn" className="border-b border-admin-border bg-admin-surface">
+    <section id="data-explorer-detail" aria-label="Chi tiết dòng đang chọn" className="border-b border-admin-border bg-admin-surface">
       <div className="flex items-center gap-1 border-b border-admin-border px-3">
         <div role="tablist" aria-label="Bảng liên quan" className="flex gap-1 overflow-x-auto overflow-y-hidden">
           {detail.tabs.map((tab) => {
