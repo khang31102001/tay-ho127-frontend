@@ -425,9 +425,12 @@ export function DataExplorer<T>({
 
         {/* "Thao tác ▾": gom xuất danh sách, các tiện ích của màn (nhập/xuất file...) và thao tác theo dòng đang chọn. */}
         <DataExplorerActionsMenu>
-          <button type="button" className={adminMenuItemClassName} onClick={() => exportRows(explorer.visibleRows)}>
-            Xuất danh sách (CSV)
-          </button>
+          {/* Màn đã có cách xuất riêng (utilities) thì không thêm mục CSV chung để khỏi trùng. */}
+          {!utilities && (
+            <button type="button" className={adminMenuItemClassName} onClick={() => exportRows(explorer.visibleRows)}>
+              Xuất danh sách (CSV)
+            </button>
+          )}
           {utilities}
           {canRefresh && (
             <button type="button" className={adminMenuItemClassName} onClick={refresh}>
