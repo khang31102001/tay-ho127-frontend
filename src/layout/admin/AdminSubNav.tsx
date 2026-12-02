@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { resolveNavigationIcon, type AdminMenuTreeNode } from "@/features/navigation";
+import { AdminFilterSlotTarget } from "@/shared/admin/templates/AdminFilterSlot";
 
 import { isRouteActive } from "./admin-menu";
 
@@ -62,7 +63,7 @@ export function AdminSubNav({ module, onClose }: AdminSubNavProps) {
     >
       <div className="flex h-9 shrink-0 items-center justify-between pl-3.5 pr-1.5">
         <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-admin-muted">
-          {module.name}
+          Nhóm dữ liệu
         </span>
         <button
           type="button"
@@ -77,6 +78,9 @@ export function AdminSubNav({ module, onClose }: AdminSubNavProps) {
       <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-1.5 pb-3" aria-label={`Màn hình của ${module.name}`}>
         {renderItems(module.children, pathname)}
       </nav>
+
+      {/* Bộ lọc của màn đang mở (Explorer tự đưa vào đây); không có thì ô này rỗng và tự ẩn. */}
+      <AdminFilterSlotTarget className="flex flex-col gap-2 border-t border-admin-border px-3 py-3 empty:hidden" />
     </aside>
   );
 }

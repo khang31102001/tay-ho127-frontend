@@ -4,6 +4,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
 import { useAdminSidebarMenu } from "@/features/navigation";
+import { AdminFilterSlotProvider } from "@/shared/admin/templates/AdminFilterSlot";
 import { NavigationOverlay } from "@/shared/components/loading/NavigationOverlay";
 import { AdminGuard } from "./AdminGuard";
 import { AdminHeader } from "./AdminHeader";
@@ -47,7 +48,9 @@ export function AdminDashboardShell({ children }: AdminDashboardShellProps) {
   return (
     <AdminGuard>
       <AdminPreferencesProvider>
-        <ShellLayout>{children}</ShellLayout>
+        <AdminFilterSlotProvider>
+          <ShellLayout>{children}</ShellLayout>
+        </AdminFilterSlotProvider>
       </AdminPreferencesProvider>
     </AdminGuard>
   );

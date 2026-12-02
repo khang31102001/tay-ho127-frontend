@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { ChevronDown, Filter, Plus, Search } from "lucide-react";
+import { ChevronDown, Filter, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { adminButtonClassName, adminControlClassName } from "../formFieldClassName";
@@ -16,12 +15,10 @@ type DataExplorerToolbarProps = {
   advancedFilters?: ReactNode;
   quickActions?: ReactNode;
   utilities?: ReactNode;
-  createHref?: string;
-  createLabel: string;
 };
 
 /**
- * Thanh công cụ ERP của Explorer: [tìm kiếm + kính lúp] [bộ lọc] [Nâng cao] [hành động nhanh] [Tiện ích ▾] ... [Tạo mới].
+ * Thanh tìm kiếm/lọc của Explorer: [tìm kiếm + kính lúp] [bộ lọc] [Nâng cao] [hành động nhanh] [Tiện ích ▾]. Nút Thêm/Sửa/Xóa nằm ở thanh lệnh phía trên (DataExplorer).
  * Mỗi khối chỉ hiện khi module truyền vào — template không tự thêm chức năng nghiệp vụ.
  */
 export function DataExplorerToolbar({
@@ -33,8 +30,6 @@ export function DataExplorerToolbar({
   advancedFilters,
   quickActions,
   utilities,
-  createHref,
-  createLabel,
 }: DataExplorerToolbarProps) {
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
   const advancedPanelId = useId();
@@ -85,13 +80,6 @@ export function DataExplorerToolbar({
         {quickActions}
 
         {utilities && <UtilitiesMenu>{utilities}</UtilitiesMenu>}
-
-        {createHref && (
-          <Link href={createHref} className={`${adminButtonClassName.primary} sm:ml-auto`}>
-            <Plus className="size-4" aria-hidden="true" />
-            {createLabel}
-          </Link>
-        )}
       </div>
 
       {advancedFilters && (
@@ -181,7 +169,7 @@ export function DataExplorerFilterSelect<TValue extends string>({
       value={value}
       aria-label={ariaLabel}
       onChange={(event) => onChange(event.target.value as TValue)}
-      className={`${adminControlClassName} min-w-[180px] cursor-pointer text-admin-primary`}
+      className={`${adminControlClassName} min-w-[160px] cursor-pointer text-admin-text`}
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

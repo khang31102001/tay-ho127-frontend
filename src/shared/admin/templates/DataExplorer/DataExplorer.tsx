@@ -1,9 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { CircleCheck, CircleAlert, GripVertical, LoaderCircle } from "lucide-react";
+import { createPortal } from "react-dom";
+import { CircleCheck, CircleAlert, GripVertical, LoaderCircle, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { StatusPopup } from "@/shared/components/StatusPopup";
+
+import { useAdminFilterSlotElement } from "../AdminFilterSlot";
+import { adminButtonClassName } from "../formFieldClassName";
 
 import type {
   DataExplorerColumn,
@@ -83,6 +88,11 @@ export type DataExplorerProps<T> = {
    * Không truyền = màn danh sách như cũ.
    */
   detail?: DataExplorerDetail<T>;
+  /**
+   * Nhóm nút trên thanh lệnh dành cho dòng đang chọn (vd. đơn hàng: Xác nhận, Hủy...). Đổi theo dòng đang chọn;
+   * chưa chọn dòng thì thanh lệnh hiện gợi ý. `reload` tải lại danh sách sau khi thao tác xong.
+   */
+  rowCommands?: (row: T, helpers: { reload: () => Promise<void> }) => ReactNode;
 };
 
 /**
@@ -115,6 +125,7 @@ export function DataExplorer<T>({
   initialSearchTerm,
   reorder,
   detail,
+  rowCommands,
 }: DataExplorerProps<T>) {
   const canReorderMode = Boolean(reorder) && !loadPage;
   const ordering = useDataExplorerReorder({ rows, getRowId, reorder: canReorderMode ? reorder : undefined });
@@ -139,8 +150,9 @@ export function DataExplorer<T>({
 
   const [activeRowId, setActiveRowId] = useState<string | number | null>(null);
   // Dòng đang chọn có thể biến mất khỏi danh sách (đổi bộ lọc, tìm kiếm...) — khi đó coi như chưa chọn.
-  const activeRow =
-    detail && activeRowId !== null ? (explorer.visibleRows.find((row) => getRowId(row) === activeRowId) ?? null) : null;
+  const activeRow = activeRowId !== null ? (explorer.visibleRows.find((row) => getRowId(row) === activeRowId) ?? null) : null;
+  const filterSlot = useAdminFilterSlotElement();
+  const filtersInPanel = Boolean(filters && filterSlot);
 
   const [pendingDeleteRow, setPendingDeleteRow] = useState<T | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -187,19 +199,79 @@ export function DataExplorer<T>({
 
   return (
     <div>
-      <h1 className="mb-4 text-admin-title font-bold text-admin-text">{title}</h1>
+      {/* Thanh lệnh: tên màn + Thêm/Sửa/Xóa (Sửa/Xóa tác động lên dòng đang chọn) + nhóm nút theo dòng đang chọn. */}
+      <div
+        role="toolbar"
+        aria-label={`Thao tác ${title}`}
+        className="mb-3 flex flex-wrap items-center gap-1.5 rounded-admin border border-admin-border bg-admin-surface px-3 py-2"
+      >
+        <h1 className="mr-2 border-r border-admin-border pr-4 text-admin-lg font-semibold text-admin-text">{title}</h1>
+
+        {createHref && (
+          <Link href={createHref} className={adminButtonClassName.primary}>
+            <Plus className="size-4" aria-hidden="true" />
+            {createLabel}
+          </Link>
+        )}
+
+        {editHref &&
+          (activeRow ? (
+            <Link href={editHref(activeRow)} className={adminButtonClassName.secondary}>
+              <Pencil className="size-3.5" aria-hidden="true" />
+              Sửa
+            </Link>
+          ) : (
+            <button type="button" disabled className={adminButtonClassName.secondary}>
+              <Pencil className="size-3.5" aria-hidden="true" />
+              Sửa
+            </button>
+          ))}
+
+        {onDelete && (
+          <button
+            type="button"
+            disabled={!activeRow}
+            onClick={() => activeRow && setPendingDeleteRow(activeRow)}
+            className={adminButtonClassName.secondary}
+          >
+            <Trash2 className="size-3.5" aria-hidden="true" />
+            Xóa
+          </button>
+        )}
+
+        {rowCommands && (
+          <>
+            <span aria-hidden="true" className="mx-1 h-5 w-px bg-admin-border" />
+            <div className="inline-flex min-h-8 items-center gap-0.5 rounded-admin bg-admin-subtle p-0.5">
+              {activeRow ? (
+                rowCommands(activeRow, { reload: explorer.reload })
+              ) : (
+                <span className="px-2 text-admin-sm text-admin-muted">Chọn một dòng để hiện thao tác phù hợp</span>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {filtersInPanel &&
+        filterSlot &&
+        createPortal(
+          <div className="flex flex-col gap-2 [&_select]:w-full [&_select]:min-w-0">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-admin-muted">Lọc</span>
+            {filters}
+          </div>,
+          filterSlot,
+        )}
 
       <DataExplorerToolbar
         searchTerm={explorer.searchTerm}
         searchPlaceholder={searchPlaceholder}
         onSearchChange={explorer.setSearchTerm}
         onSearchSubmit={explorer.submitSearch}
-        filters={filters}
+        filters={filtersInPanel ? undefined : filters}
         advancedFilters={advancedFilters}
         quickActions={toolbarActions}
         utilities={utilities}
-        createHref={createHref}
-        createLabel={createLabel}
       />
 
       {bulkActions && explorer.selectedRows.length > 0 && (
@@ -242,9 +314,7 @@ export function DataExplorer<T>({
           editHref={editHref}
           onRequestDelete={onDelete ? setPendingDeleteRow : undefined}
           activeRowId={activeRow ? activeRowId : null}
-          onRowClick={
-            detail ? (row) => setActiveRowId((current) => (current === getRowId(row) ? null : getRowId(row))) : undefined
-          }
+          onRowClick={(row) => setActiveRowId((current) => (current === getRowId(row) ? null : getRowId(row)))}
           hasDetailPanel={Boolean(detail)}
           reorder={
             canReorderMode
