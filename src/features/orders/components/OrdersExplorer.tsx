@@ -4,6 +4,7 @@ import {
   DataExplorer,
   DataExplorerFilterSelect,
   type DataExplorerColumn,
+  type DataExplorerDetail,
 } from "@/shared/admin/templates/DataExplorer/DataExplorer";
 import { MoneyDisplay } from "@/shared/components/MoneyDisplay";
 
@@ -16,6 +17,12 @@ import {
 import { ORDER_STATUS_OPTIONS } from "../types/order-status";
 import { PAYMENT_STATUS_OPTIONS } from "../types/payment-status";
 import type { ManagedOrder } from "../types/order.types";
+import {
+  OrderDeliveryRelatedTable,
+  OrderHistoryRelatedTable,
+  OrderItemsRelatedTable,
+  OrderPaymentRelatedTable,
+} from "./OrderRelatedTables";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { PaymentStatusBadge } from "./PaymentStatusBadge";
 
@@ -63,6 +70,17 @@ const columns: DataExplorerColumn<ManagedOrder>[] = [
   },
 ];
 
+/** Các bảng liên quan hiện dưới danh sách khi bấm một đơn (xem nhanh, không rời màn). */
+const orderDetail: DataExplorerDetail<ManagedOrder> = {
+  tabs: [
+    { id: "items", label: "Chi tiết món", render: (order) => <OrderItemsRelatedTable order={order} /> },
+    { id: "payment", label: "Thanh toán", render: (order) => <OrderPaymentRelatedTable order={order} /> },
+    { id: "delivery", label: "Giao hàng", render: (order) => <OrderDeliveryRelatedTable order={order} /> },
+    { id: "history", label: "Lịch sử", render: (order) => <OrderHistoryRelatedTable order={order} /> },
+  ],
+  getTitle: (order) => `${order.orderCode} · ${order.customerName}`,
+};
+
 /**
  * Orders là danh sách/chi tiết thuần túy — không có createHref (đơn được
  * tạo từ Checkout, không phải Admin tự tạo) và không có onDelete (không
@@ -82,6 +100,7 @@ export function OrdersExplorer() {
       editHref={(row) => `/admin/sales/orders/${row.id}`}
       emptyState="Chưa có đơn hàng nào."
       totalLabel="đơn"
+      detail={orderDetail}
       filters={
         <>
           <DataExplorerFilterSelect

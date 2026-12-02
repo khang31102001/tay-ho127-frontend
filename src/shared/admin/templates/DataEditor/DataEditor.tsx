@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { StatusPopup } from "@/shared/components/StatusPopup";
 
 import { adminButtonClassName } from "../formFieldClassName";
 
+import { EditorToolsPanel } from "./EditorToolsPanel";
 import { useDataEditor } from "./useDataEditor";
+import { useFormDirty } from "./useFormDirty";
 
 export type DataEditorProps = {
   title: string;
@@ -27,6 +29,15 @@ export type DataEditorProps = {
   loadError?: string | null;
   deleteConfirmTitle?: string;
   deleteConfirmDescription?: string;
+  /**
+   * Nội dung panel "Công cụ" bên phải form (nên dùng EditorToolsSection cho từng nhóm): trạng thái, kế thừa dữ liệu từ
+   * bản ghi khác... Panel mở/đóng được, nhớ theo trình duyệt. Không truyền = form chiếm hết chiều ngang như cũ.
+   */
+  tools?: ReactNode;
+  /** Tiêu đề panel công cụ (mặc định "Công cụ"). */
+  toolsTitle?: string;
+  /** Hoàn tác các thay đổi chưa lưu về dữ liệu đã tải (domain tự reset state). Không truyền = không hiện nút "Hủy thay đổi". */
+  onReset?: () => void;
 };
 
 /**
@@ -45,6 +56,9 @@ export function DataEditor({
   loadError = null,
   deleteConfirmTitle = "Xác nhận xóa?",
   deleteConfirmDescription = "Hành động này không thể hoàn tác.",
+  tools,
+  toolsTitle,
+  onReset,
 }: DataEditorProps) {
   const {
     isSaving,
@@ -58,6 +72,23 @@ export function DataEditor({
     handleConfirmDelete,
     handleSubmit,
   } = useDataEditor({ onSave, onDelete, onSaved, onDeleted });
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const isFormReady = !isLoading && !loadError;
+  const isDirty = useFormDirty(formRef, isFormReady);
+
+  // Ctrl/Cmd + S = Lưu (cùng đường với nút Lưu, nên vẫn qua kiểm tra bắt buộc của trình duyệt).
+  useEffect(() => {
+    if (!isFormReady) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        formRef.current?.requestSubmit();
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isFormReady]);
 
   return (
     <div>
@@ -81,34 +112,68 @@ export function DataEditor({
           {loadError}
         </div>
       ) : (
-        <form
-          onSubmit={handleSubmit}
-          className="mt-4 space-y-4 rounded-admin border border-admin-border bg-admin-surface p-6"
-        >
-          {children}
+        <div className="mt-4 flex items-start gap-4">
+          <form
+            ref={formRef}
+            onSubmit={handleSubmit}
+            className="min-w-0 flex-1 space-y-4 rounded-admin border border-admin-border bg-admin-surface p-6 pb-0"
+          >
+            {children}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-admin-border pt-5">
-            {onDelete ? (
-              <button
-                type="button"
-                onClick={requestDelete}
-                className="text-admin-sm font-semibold text-admin-danger hover:underline"
-              >
-                Xóa
-              </button>
-            ) : (
-              <span />
-            )}
-
-            <button
-              type="submit"
-              disabled={isSaving}
-              className={`${adminButtonClassName.primary} px-6`}
+            {/* Thanh lưu dính đáy (trên footer hệ thống): Lưu luôn thấy dù form dài; có thay đổi thì đổi sang nền đậm. */}
+            <div
+              className={`sticky bottom-7 z-20 -mx-6 flex flex-wrap items-center gap-3 rounded-b-admin border-t px-6 py-3 transition-colors duration-admin ${
+                isDirty
+                  ? "border-admin-primary bg-admin-primary text-white"
+                  : "border-admin-border bg-admin-surface text-admin-textSecondary"
+              }`}
             >
-              {isSaving ? "Đang lưu..." : saveLabel}
-            </button>
-          </div>
-        </form>
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={requestDelete}
+                  className={`text-admin-sm font-semibold hover:underline ${isDirty ? "text-red-300" : "text-admin-danger"}`}
+                >
+                  Xóa
+                </button>
+              )}
+
+              <span aria-live="polite" className="ml-auto flex items-center gap-2 text-admin-sm">
+                {isDirty && (
+                  <>
+                    <span aria-hidden="true" className="size-2 rounded-full bg-amber-400" />
+                    <span className="font-medium">Có thay đổi chưa lưu</span>
+                    <span className="hidden text-white/60 sm:inline">Ctrl S để lưu nhanh</span>
+                  </>
+                )}
+              </span>
+
+              {isDirty && onReset && (
+                <button
+                  type="button"
+                  onClick={onReset}
+                  className="inline-flex h-admin-control items-center rounded-admin border border-white/30 px-3 text-admin-base font-semibold text-white outline-none transition-colors duration-admin hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-admin-focus"
+                >
+                  Hủy thay đổi
+                </button>
+              )}
+
+              <button
+                type="submit"
+                disabled={isSaving}
+                className={
+                  isDirty
+                    ? "inline-flex h-admin-control items-center rounded-admin bg-white px-6 text-admin-base font-semibold text-admin-text outline-none transition-colors duration-admin hover:bg-admin-subtle focus-visible:ring-2 focus-visible:ring-admin-focus disabled:cursor-not-allowed disabled:opacity-60"
+                    : `${adminButtonClassName.primary} px-6`
+                }
+              >
+                {isSaving ? "Đang lưu..." : saveLabel}
+              </button>
+            </div>
+          </form>
+
+          {tools && <EditorToolsPanel title={toolsTitle}>{tools}</EditorToolsPanel>}
+        </div>
       )}
 
       <StatusPopup

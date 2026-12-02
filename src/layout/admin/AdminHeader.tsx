@@ -1,55 +1,62 @@
 "use client";
 
-import { useNavigationRouter } from "@/providers/navigation-loading-provider";
-import { LogOut, Menu } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { PanelLeft } from "lucide-react";
 
-import { useAdminAuth } from "@/features/admin-auth";
+import type { AdminMenuTreeNode } from "@/features/navigation";
+
+import { findActiveTrail } from "./admin-menu";
 
 type AdminHeaderProps = {
-  onMenuClick?: () => void;
+  menuItems: AdminMenuTreeNode[];
+  /** Module đang mở có màn con nên có panel "Nhóm dữ liệu" để ẩn/hiện. */
+  hasSubNav?: boolean;
+  isSubNavOpen?: boolean;
+  onToggleSubNav?: () => void;
 };
 
-export function AdminHeader({ onMenuClick }: AdminHeaderProps) {
-  const router = useNavigationRouter();
-  const { user, logout } = useAdminAuth();
-
-  async function handleLogout() {
-    await logout();
-    router.replace("/admin/login");
-  }
+/**
+ * Header ngữ cảnh module: đường dẫn (Module / Màn hình) lấy từ cây menu theo route hiện tại + nút ẩn/hiện panel
+ * "Nhóm dữ liệu". Tính năng chung của cả hệ thống (cỡ chữ, ngôn ngữ, đăng xuất, version) nằm ở AdminSystemBar.
+ */
+export function AdminHeader({ menuItems, hasSubNav = false, isSubNavOpen = true, onToggleSubNav }: AdminHeaderProps) {
+  const pathname = usePathname();
+  const trail = findActiveTrail(menuItems, pathname);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between border-b border-brand-line bg-white px-5 md:px-8">
-      <div className="flex items-center gap-3">
+    <div className="flex h-10 shrink-0 items-center gap-2 border-b border-admin-border bg-admin-bg px-4 text-admin-sm">
+      {hasSubNav && (
         <button
           type="button"
-          onClick={onMenuClick}
-          aria-label="Mở menu quản trị"
-          className="flex size-9 items-center justify-center rounded-lg text-brand-greenDark transition hover:bg-brand-green/10 md:hidden"
+          onClick={onToggleSubNav}
+          aria-pressed={isSubNavOpen}
+          aria-label={isSubNavOpen ? "Ẩn nhóm dữ liệu" : "Hiện nhóm dữ liệu"}
+          title={isSubNavOpen ? "Ẩn nhóm dữ liệu" : "Hiện nhóm dữ liệu"}
+          className={`hidden size-7 items-center justify-center rounded-admin text-admin-textSecondary outline-none transition-colors duration-admin hover:bg-admin-subtle hover:text-admin-text focus-visible:ring-2 focus-visible:ring-admin-focus md:flex ${
+            isSubNavOpen ? "bg-admin-subtle text-admin-text" : ""
+          }`}
         >
-          <Menu className="size-5" />
+          <PanelLeft className="size-4" />
         </button>
+      )}
 
-        <span className="text-[14px] font-bold text-brand-greenDark md:hidden">
-          Quản trị Tây Hồ 127
-        </span>
-      </div>
-
-      <div className="ml-auto flex items-center gap-4">
-        <span className="text-[14px] font-medium text-brand-ink">
-          {user?.name}
-        </span>
-
-        <button
-          type="button"
-          onClick={handleLogout}
-          aria-label="Đăng xuất"
-          className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-bold text-brand-muted transition hover:bg-brand-red/10 hover:text-brand-red"
-        >
-          <LogOut className="size-4" />
-          Đăng xuất
-        </button>
-      </div>
-    </header>
+      <nav aria-label="Đường dẫn" className="flex min-w-0 items-center gap-1.5 text-admin-textSecondary">
+        {trail.length === 0 ? (
+          <span className="font-medium text-admin-text">Quản trị</span>
+        ) : (
+          trail.map((node, index) => (
+            <span key={node.id} className="flex min-w-0 items-center gap-1.5">
+              {index > 0 && <span aria-hidden="true">/</span>}
+              <span
+                className={`truncate ${index === trail.length - 1 ? "font-medium text-admin-text" : ""}`}
+                aria-current={index === trail.length - 1 ? "page" : undefined}
+              >
+                {node.name}
+              </span>
+            </span>
+          ))
+        )}
+      </nav>
+    </div>
   );
 }

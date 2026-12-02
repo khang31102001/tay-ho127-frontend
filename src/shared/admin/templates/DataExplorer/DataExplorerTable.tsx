@@ -23,6 +23,9 @@ import { PositionInput } from "../SortableList/PositionInput";
 import type { DataExplorerColumn, DataExplorerColumnAlign, DataExplorerSort } from "./data-explorer.types";
 import { DATA_EXPLORER_BATCH_SIZE } from "./useDataExplorer";
 
+/** Phần tử bên trong dòng tự xử lý click (link, nút, ô nhập) thì không tính là "chọn dòng". */
+const INTERACTIVE_SELECTOR = "a, button, input, select, textarea, label, [role=button]";
+
 const ALIGN_CLASS: Record<DataExplorerColumnAlign, string> = {
   left: "text-left",
   center: "text-center",
@@ -60,6 +63,11 @@ type DataExplorerTableProps<T> = {
   onRequestDelete?: (row: T) => void;
   /** Có prop này: cột "#" thành cột STT (tay nắm kéo + ô số thứ tự), dòng kéo-thả được. */
   reorder?: DataExplorerTableReorder;
+  /** Master–detail: bấm dòng để chọn (dòng chọn có vạch bên trái). Bỏ trống = dòng không bấm chọn được. */
+  activeRowId?: string | number | null;
+  onRowClick?: (row: T) => void;
+  /** Có khung chi tiết bên dưới nên bảng thấp hơn để cả hai cùng vừa màn hình. */
+  hasDetailPanel?: boolean;
 };
 
 export type DataExplorerTableReorder = {
@@ -114,6 +122,9 @@ export function DataExplorerTable<T>({
   editHref,
   onRequestDelete,
   reorder,
+  activeRowId = null,
+  onRowClick,
+  hasDetailPanel = false,
 }: DataExplorerTableProps<T>) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -193,9 +204,18 @@ export function DataExplorerTable<T>({
     const body = rows.map((row, index) => {
       const rowId = getRowId(row);
       const isSelected = selectedIds.has(rowId);
+      const isActive = activeRowId !== null && activeRowId === rowId;
       const rowClassName = `group border-b border-admin-border transition-colors duration-admin hover:bg-admin-primaryLight ${
-        isSelected ? "bg-admin-rowSelected shadow-[inset_3px_0_0_rgb(var(--admin-primary-rgb))]" : "bg-admin-surface"
-      }`;
+        isSelected || isActive
+          ? "bg-admin-rowSelected shadow-[inset_3px_0_0_rgb(var(--admin-primary-rgb))]"
+          : "bg-admin-surface"
+      } ${onRowClick ? "cursor-pointer" : ""}`;
+      const handleRowClick = onRowClick
+        ? (event: React.MouseEvent<HTMLTableRowElement>) => {
+            if ((event.target as HTMLElement).closest(INTERACTIVE_SELECTOR)) return;
+            onRowClick(row);
+          }
+        : undefined;
 
       const renderCells = (indexCell: ReactNode) => (
         <>
@@ -225,7 +245,8 @@ export function DataExplorerTable<T>({
           {hasRowActions && (
             // Dính phải + nền kế thừa dòng: thao tác luôn thấy được khi bảng cuộn ngang.
             <td className="sticky right-0 bg-inherit px-3 py-2 text-right shadow-[inset_1px_0_0_rgb(var(--admin-border-rgb))]">
-              <div className="flex justify-end gap-1">
+              {/* Chỉ hiện khi rê chuột / focus bàn phím (màn cảm ứng luôn hiện) để 170 dòng không có 340 icon tranh chú ý. */}
+              <div className="flex justify-end gap-1 opacity-0 transition-opacity duration-admin focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                 {editHref && (
                   <Link
                     href={editHref(row)}
@@ -256,14 +277,14 @@ export function DataExplorerTable<T>({
 
       if (!reorder) {
         return (
-          <tr key={rowId} aria-selected={isSelectable ? isSelected : undefined} className={rowClassName}>
+          <tr key={rowId} aria-selected={isSelectable ? isSelected : undefined} className={rowClassName} onClick={handleRowClick}>
             {renderCells(<td className="w-12 px-3 text-admin-textSecondary">{index + 1}</td>)}
           </tr>
         );
       }
 
       return (
-        <SortableRow key={rowId} id={rowId} disabled={!reorder.enabled} className={rowClassName} ariaSelected={isSelectable ? isSelected : undefined}>
+        <SortableRow key={rowId} id={rowId} disabled={!reorder.enabled} className={rowClassName} ariaSelected={isSelectable ? isSelected : undefined} onClick={handleRowClick}>
           {(handle) =>
             renderCells(
               <td className="w-32 px-2">
@@ -313,7 +334,9 @@ export function DataExplorerTable<T>({
   const table = (
     <div
       ref={scrollContainerRef}
-      className="max-h-[calc(100svh-15rem)] min-h-[240px] overflow-auto border-y border-admin-border bg-admin-surface"
+      className={`min-h-[200px] overflow-auto border-y border-admin-border bg-admin-surface ${
+        hasDetailPanel ? "max-h-[calc(100svh-30rem)]" : "max-h-[calc(100svh-17rem)]"
+      }`}
     >
       <table className="w-full min-w-[720px] border-collapse text-admin-base text-admin-text">
         <thead className="sticky top-0 z-10 bg-admin-tableHeader">
@@ -408,12 +431,14 @@ function SortableRow({
   disabled,
   className,
   ariaSelected,
+  onClick,
   children,
 }: {
   id: UniqueIdentifier;
   disabled: boolean;
   className: string;
   ariaSelected?: boolean;
+  onClick?: (event: React.MouseEvent<HTMLTableRowElement>) => void;
   children: (handle: SortableHandle) => ReactNode;
 }) {
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({
@@ -425,6 +450,7 @@ function SortableRow({
     <tr
       ref={setNodeRef}
       aria-selected={ariaSelected}
+      onClick={onClick}
       style={{ transform: CSS.Translate.toString(transform ? { ...transform, x: 0 } : null), transition }}
       className={`${className} ${isDragging ? "relative z-20 !bg-admin-primaryLight shadow-lg" : ""}`}
     >

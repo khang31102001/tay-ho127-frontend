@@ -23,12 +23,11 @@ export function StatusBadge({
 }: StatusBadgeProps) {
   const isActive = status === "active";
 
+  // Chấm màu + chữ, không khung: dòng nào cũng có badge thì khung viền làm cả bảng "ồn"; dòng ngừng hoạt động xám đi để tự lùi xuống.
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-admin-xs font-semibold ${
-        isActive
-          ? "border-admin-success/50 bg-admin-success/10 text-admin-successText"
-          : "border-admin-border bg-admin-subtle text-admin-textSecondary"
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap text-admin-xs font-medium ${
+        isActive ? "text-admin-text" : "text-admin-textSecondary"
       }`}
     >
       <span

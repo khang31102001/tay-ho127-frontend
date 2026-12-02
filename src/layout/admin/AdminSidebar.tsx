@@ -5,7 +5,9 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChevronDown, ChevronsLeft, ChevronsRight } from "lucide-react";
 
-import { resolveNavigationIcon, useAdminSidebarMenu, type AdminMenuTreeNode } from "@/features/navigation";
+import { resolveNavigationIcon, type AdminMenuTreeNode } from "@/features/navigation";
+
+import { containsActiveRoute, firstRoute, isRouteActive } from "./admin-menu";
 
 type SidebarSection = {
   /** Để trống nếu không cần hiển thị heading. */
@@ -14,11 +16,9 @@ type SidebarSection = {
 };
 
 /**
- * Dựng section/group từ cây menu Backend: item gốc KHÔNG có children => 1 link
- * đứng một mình, gom chung với các item gốc không-children liền kề thành 1
- * "section không tiêu đề" (Dashboard/Người dùng/Vai trò); item gốc CÓ children
- * => section có tiêu đề = tên của chính nó, items = children. Quy tắc CHUNG
- * dựa trên cấu trúc cây, không hard-code theo tên menu cụ thể nào.
+ * Dựng section/group từ cây menu Backend cho DRAWER MOBILE: item gốc KHÔNG có children => 1 link đứng một mình,
+ * gom chung với các item gốc không-children liền kề thành 1 "section không tiêu đề"; item gốc CÓ children =>
+ * section có tiêu đề = tên của chính nó, items = children. Quy tắc dựa trên cấu trúc cây, không hard-code theo tên menu.
  */
 function groupSidebarSections(items: AdminMenuTreeNode[]): SidebarSection[] {
   const sections: SidebarSection[] = [];
@@ -46,6 +46,10 @@ function groupSidebarSections(items: AdminMenuTreeNode[]): SidebarSection[] {
 }
 
 type AdminSidebarProps = {
+  /** Cây menu theo quyền (shell tải một lần, dùng chung cho sidebar, header và panel nhóm dữ liệu). */
+  menuItems: AdminMenuTreeNode[];
+  isLoading?: boolean;
+  loadError?: string | null;
   /** Trạng thái mở của drawer trên mobile. Không ảnh hưởng desktop (luôn hiện). */
   isOpen?: boolean;
   onClose?: () => void;
@@ -55,18 +59,20 @@ type AdminSidebarProps = {
 };
 
 /**
- * Sidebar Admin — cây menu lấy từ Backend (GET /navigation/me), đã lọc sẵn
- * theo quyền của admin đang đăng nhập. Thêm/sửa mục menu ở Admin → Hệ thống →
- * Menu quản trị, không sửa code. Nằm trong AdminGuard nên chỉ tải khi đã có phiên.
+ * Sidebar Admin — cây menu lấy từ Backend (GET /navigation/me), đã lọc sẵn theo quyền của admin đang đăng nhập.
+ * Desktop: thanh module tối, CHỈ liệt kê cấp 1 (module); các màn con của module đang mở nằm ở panel "Nhóm dữ liệu"
+ * (AdminSubNav). Mobile: drawer đầy đủ cây menu. Thêm/sửa mục menu ở Admin → Hệ thống → Menu quản trị, không sửa code.
  */
 export function AdminSidebar({
+  menuItems,
+  isLoading = false,
+  loadError = null,
   isOpen = false,
   onClose,
   isCollapsed = false,
   onToggleCollapse,
 }: AdminSidebarProps) {
   const pathname = usePathname();
-  const { menuItems, isLoading, loadError } = useAdminSidebarMenu();
   const [openGroupTitles, setOpenGroupTitles] = useState<Set<string>>(new Set());
 
   // Đóng drawer mobile khi đổi route.
@@ -75,18 +81,13 @@ export function AdminSidebar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  function isItemActive(href?: string | null) {
-    if (!href) return false;
-    return href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
-  }
-
   const sections = groupSidebarSections(menuItems);
   const activeGroupTitle =
     sections.find(
-      (section) => section.title && section.items.some((item) => isItemActive(item.route)),
+      (section) => section.title && section.items.some((item) => isRouteActive(item.route, pathname)),
     )?.title ?? null;
 
-  // Route đang active nằm trong group nào thì group đó tự mở (người dùng vẫn đóng lại được).
+  // Drawer mobile: route đang active nằm trong group nào thì group đó tự mở (người dùng vẫn đóng lại được).
   useEffect(() => {
     if (!activeGroupTitle) return;
     setOpenGroupTitles((prev) =>
@@ -103,68 +104,35 @@ export function AdminSidebar({
     });
   }
 
-  function renderItem(item: AdminMenuTreeNode, collapsed: boolean) {
-    const isActive = isItemActive(item.route);
+  function renderDrawerItem(item: AdminMenuTreeNode) {
+    const isActive = isRouteActive(item.route, pathname);
     const Icon = resolveNavigationIcon(item.icon);
 
     return (
       <Link
         key={item.id}
         href={item.route ?? "#"}
-        title={collapsed ? item.name : undefined}
-        aria-label={collapsed ? item.name : undefined}
-        className={`
-          flex items-center gap-2.5 rounded-lg py-2.5
-          text-[14px] font-bold transition-colors
-          ${collapsed ? "justify-center px-0" : "px-3"}
-          ${
-            isActive
-              ? "bg-brand-green/10 text-brand-greenDark"
-              : "text-brand-muted hover:bg-brand-green/5 hover:text-brand-greenDark"
-          }
-        `}
+        className={`flex items-center gap-2.5 rounded-admin px-3 py-2.5 text-admin-base font-semibold transition-colors duration-admin ${
+          isActive
+            ? "bg-admin-subtle text-admin-text"
+            : "text-admin-textSecondary hover:bg-admin-primaryLight hover:text-admin-text"
+        }`}
       >
-        {Icon ? (
-          <Icon className="size-[18px] shrink-0" />
-        ) : (
-          collapsed && (
-            <span className="flex size-[18px] shrink-0 items-center justify-center text-[13px]">
-              {item.name.charAt(0)}
-            </span>
-          )
-        )}
-        {!collapsed && <span className="truncate">{item.name}</span>}
+        {Icon && <Icon className="size-[18px] shrink-0" />}
+        <span className="truncate">{item.name}</span>
       </Link>
     );
   }
 
-  function renderNav(collapsed: boolean) {
+  function renderDrawerNav() {
     return (
       <nav className="flex flex-col gap-4 px-3 pb-6" aria-label="Điều hướng quản trị">
-        {isLoading && !collapsed && (
-          <span className="px-3 text-[13px] text-brand-muted">Đang tải menu...</span>
-        )}
-        {loadError && !collapsed && (
-          <span className="px-3 text-[13px] text-red-600">{loadError}</span>
-        )}
+        {isLoading && <span className="px-3 text-admin-sm text-admin-textSecondary">Đang tải menu...</span>}
+        {loadError && <span className="px-3 text-admin-sm text-admin-dangerText">{loadError}</span>}
 
         {sections.map((section, sectionIndex) => {
           const sectionKey = section.title ?? `section-${sectionIndex}`;
-          const items = section.items.map((item) => renderItem(item, collapsed));
-
-          // Thu gọn: bỏ heading/accordion, chỉ còn icon, ngăn nhóm bằng đường kẻ mảnh.
-          if (collapsed) {
-            return (
-              <div
-                key={sectionKey}
-                className={`flex flex-col gap-1 ${
-                  sectionIndex > 0 ? "border-t border-brand-line pt-3" : ""
-                }`}
-              >
-                {items}
-              </div>
-            );
-          }
+          const items = section.items.map((item) => renderDrawerItem(item));
 
           if (!section.title) {
             return (
@@ -183,13 +151,11 @@ export function AdminSidebar({
                 type="button"
                 onClick={() => toggleGroup(groupTitle)}
                 aria-expanded={isGroupOpen}
-                className="flex items-center justify-between rounded-lg px-3 pb-1 pt-2 text-[11px] font-black uppercase tracking-wider text-brand-muted transition-colors hover:text-brand-greenDark"
+                className="flex items-center justify-between rounded-admin px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-admin-textSecondary transition-colors duration-admin hover:text-admin-text"
               >
                 <span className="truncate">{groupTitle}</span>
                 <ChevronDown
-                  className={`size-4 shrink-0 transition-transform duration-200 ${
-                    isGroupOpen ? "" : "-rotate-90"
-                  }`}
+                  className={`size-4 shrink-0 transition-transform duration-200 ${isGroupOpen ? "" : "-rotate-90"}`}
                 />
               </button>
 
@@ -210,49 +176,78 @@ export function AdminSidebar({
     );
   }
 
+  function renderModule(item: AdminMenuTreeNode) {
+    const isActive = containsActiveRoute(item, pathname);
+    const Icon = resolveNavigationIcon(item.icon);
+    const href = firstRoute(item);
+
+    return (
+      <Link
+        key={item.id}
+        href={href ?? "#"}
+        title={isCollapsed ? item.name : undefined}
+        aria-label={isCollapsed ? item.name : undefined}
+        aria-current={isActive ? "page" : undefined}
+        className={`flex h-9 items-center gap-2.5 rounded-admin text-admin-base outline-none transition-colors duration-admin focus-visible:ring-2 focus-visible:ring-admin-focus ${
+          isCollapsed ? "justify-center px-0" : "px-2.5"
+        } ${
+          isActive
+            ? "bg-admin-surface font-semibold text-admin-text"
+            : "text-admin-railText hover:bg-admin-railBorder hover:text-white"
+        }`}
+      >
+        {Icon ? (
+          <Icon className="size-4 shrink-0" />
+        ) : (
+          <span className="flex size-4 shrink-0 items-center justify-center text-admin-xs">{item.name.charAt(0)}</span>
+        )}
+        {!isCollapsed && <span className="truncate">{item.name}</span>}
+      </Link>
+    );
+  }
+
   return (
     <>
       {/* =====================================================
-       * DESKTOP / TABLET: sidebar cố định (sticky, cao bằng viewport),
-       * thu gọn được — cột nội dung là flex-1 nên tự co giãn theo.
+       * DESKTOP / TABLET: thanh module tối, dính dưới thanh hệ thống (cao 40px) và trên footer (cao 28px).
+       * Thu gọn được — chỉ còn icon; cột nội dung là flex-1 nên tự co giãn theo.
        * =================================================== */}
       <aside
-        className={`
-          sticky top-0 hidden h-svh shrink-0 overflow-y-auto overflow-x-hidden
-          border-r border-brand-line bg-white transition-[width] duration-300 ease-out md:block
-          ${isCollapsed ? "w-[72px]" : "w-[240px]"}
-        `}
+        aria-label="Module"
+        className={`sticky top-10 hidden h-[calc(100svh-4.25rem)] shrink-0 flex-col overflow-hidden bg-admin-railBg transition-[width] duration-300 ease-out md:flex ${
+          isCollapsed ? "w-[52px]" : "w-[208px]"
+        }`}
       >
         <div
-          className={`flex h-16 items-center ${
-            isCollapsed ? "justify-center" : "justify-between pl-5 pr-3"
+          className={`flex h-11 shrink-0 items-center border-b border-admin-railBorder ${
+            isCollapsed ? "justify-center" : "justify-between pl-3.5 pr-2"
           }`}
         >
           {!isCollapsed && (
-            <span className="truncate whitespace-nowrap text-[15px] font-black text-brand-greenDark">
-              Quản trị Tây Hồ 127
-            </span>
+            <span className="truncate whitespace-nowrap text-admin-base font-semibold text-white">Tây Hồ 127</span>
           )}
           <button
             type="button"
             onClick={onToggleCollapse}
             aria-label={isCollapsed ? "Mở rộng sidebar" : "Thu gọn sidebar"}
             title={isCollapsed ? "Mở rộng sidebar" : "Thu gọn sidebar"}
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-brand-muted transition hover:bg-brand-green/10 hover:text-brand-greenDark"
+            className="flex size-8 shrink-0 items-center justify-center rounded-admin text-admin-railMuted outline-none transition-colors duration-admin hover:bg-admin-railBorder hover:text-white focus-visible:ring-2 focus-visible:ring-admin-focus"
           >
-            {isCollapsed ? (
-              <ChevronsRight className="size-5" />
-            ) : (
-              <ChevronsLeft className="size-5" />
-            )}
+            {isCollapsed ? <ChevronsRight className="size-4" /> : <ChevronsLeft className="size-4" />}
           </button>
         </div>
 
-        {renderNav(isCollapsed)}
+        <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden p-2" aria-label="Điều hướng quản trị">
+          {isLoading && !isCollapsed && (
+            <span className="px-2.5 text-admin-sm text-admin-railMuted">Đang tải menu...</span>
+          )}
+          {loadError && !isCollapsed && <span className="px-2.5 text-admin-sm text-red-300">{loadError}</span>}
+          {menuItems.map((item) => renderModule(item))}
+        </nav>
       </aside>
 
       {/* =====================================================
-       * MOBILE: drawer trượt từ trái, mở bằng nút hamburger ở AdminHeader
+       * MOBILE: drawer trượt từ trái, mở bằng nút hamburger ở thanh hệ thống
        * =================================================== */}
       {isOpen && (
         <button
@@ -266,19 +261,17 @@ export function AdminSidebar({
       <aside
         className={`
           fixed inset-y-0 left-0 z-50 w-[260px]
-          -translate-x-full overflow-y-auto bg-white shadow-xl
+          -translate-x-full overflow-y-auto bg-admin-surface shadow-xl
           transition-transform duration-300 ease-out
           md:hidden
           ${isOpen ? "translate-x-0" : ""}
         `}
       >
         <div className="px-5 py-6">
-          <span className="text-[15px] font-black text-brand-greenDark">
-            Quản trị Tây Hồ 127
-          </span>
+          <span className="text-admin-lg font-bold text-admin-text">Quản trị Tây Hồ 127</span>
         </div>
 
-        {renderNav(false)}
+        {renderDrawerNav()}
       </aside>
     </>
   );

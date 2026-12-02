@@ -57,3 +57,20 @@ export type DataExplorerReorder<T> = {
   /** Domain tạm khóa kéo-thả (vd. đang lọc theo trạng thái) — hiện câu này làm gợi ý. */
   disabledReason?: string;
 };
+
+export type DataExplorerDetailTab<T> = {
+  id: string;
+  label: string;
+  /** Nội dung của tab cho dòng đang chọn — thường là một bảng nhỏ. */
+  render: (row: T) => ReactNode;
+};
+
+/**
+ * Các bảng liên quan hiện ngay dưới bảng chính khi bấm một dòng (master–detail), không rời danh sách.
+ * Domain khai báo tab; bấm lại dòng đang chọn thì bỏ chọn.
+ */
+export type DataExplorerDetail<T> = {
+  tabs: DataExplorerDetailTab<T>[];
+  /** Chú thích ngắn bên phải hàng tab (vd. mã đơn · tên khách). */
+  getTitle?: (row: T) => ReactNode;
+};
