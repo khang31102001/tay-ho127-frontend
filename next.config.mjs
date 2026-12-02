@@ -5,6 +5,11 @@
  * NEXT_PUBLIC_IMAGE_REMOTE_HOSTS. Domain mặc định khớp site.following.web (site-data.ts);
  * `||` để build-arg rỗng trong CI vẫn rơi về mặc định (xem site-url.ts).
  */
+import { readFileSync } from "node:fs";
+
+/** Version hiển thị ở thanh hệ thống Admin — lấy từ package.json lúc build, không phải khai báo tay ở nhiều nơi. */
+const appVersion = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf-8")).version;
+
 const siteHost = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://tayho127.com").hostname
   .toLowerCase()
   .replace(/^www\./, "");
@@ -21,6 +26,7 @@ const remoteImageHosts = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: { NEXT_PUBLIC_APP_VERSION: appVersion },
   images: {
     // Cho phép Next tối ưu ảnh local (/public/images) và ảnh từ host đã khai báo.
     unoptimized: false,

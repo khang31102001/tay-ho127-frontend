@@ -8,7 +8,6 @@ import {
   adminFieldLabelClassName,
   adminPriceInputClassName,
 } from "@/shared/admin/templates/formFieldClassName";
-import type { EntityStatus } from "@/shared/admin/templates/StatusBadge";
 import { useAdminAuth } from "@/features/admin-auth";
 import { MediaMultiPicker, MediaPicker } from "@/features/media/components/MediaPicker";
 import { MediaRichTextEditor } from "@/features/media/components/MediaRichTextEditor";
@@ -18,6 +17,7 @@ import { SeoFieldsForm, StructuredDataSection } from "@/features/seo";
 import { useProductEditor } from "../hooks/useProductEditor";
 import { PRODUCT_CONTENT_MAX_WORDS } from "../types/product.types";
 import { ProductBadgeField } from "./ProductBadgeField";
+import { ProductEditorTools } from "./ProductEditorTools";
 
 import { AdminSelect } from "@/shared/admin/templates/AdminSelect";
 import { PriceInput } from "@/shared/admin/templates/PriceInput";
@@ -67,6 +67,14 @@ export function ProductEditor({ id }: ProductEditorProps) {
       onDelete={isEditMode && hasPermission("products.delete") ? handleDelete : undefined}
       deleteConfirmDescription="Sản phẩm cũng bị gỡ khỏi mọi thực đơn. Đơn hàng cũ không bị ảnh hưởng. Hành động này không thể hoàn tác."
       onDeleted={goToExplore}
+      tools={
+        <ProductEditorTools
+          currentProductId={id}
+          status={form.status}
+          onStatusChange={(status) => updateField("status", status)}
+          updateField={updateField}
+        />
+      }
     >
       <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
 
@@ -268,17 +276,6 @@ export function ProductEditor({ id }: ProductEditorProps) {
         )}
       </div>
 
-      <label className={adminFieldLabelClassName}>
-        Trạng thái
-        <AdminSelect
-          value={form.status}
-          onChange={(event) => updateField("status", event.target.value as EntityStatus)}
-          className={adminFieldInputClassName}
-        >
-          <option value="active">Hoạt động</option>
-          <option value="inactive">Ngừng hoạt động</option>
-        </AdminSelect>
-      </label>
       </div>
       )}
     </DataEditor>
