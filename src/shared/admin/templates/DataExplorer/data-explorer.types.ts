@@ -84,7 +84,8 @@ export type DataExplorerDetail<T> = {
 export type DataExplorerPanelGroups<T> = {
   /** Tiêu đề mục trong panel, vd. "Trạng thái", "Module". */
   title: string;
-  options: { id: string; label: string }[];
+  /** `indent`: cấp thụt lề (0, 1, 2...) khi các nhóm có dạng cây (vd. danh mục cha–con). */
+  options: { id: string; label: string; indent?: number }[];
   /** Bản ghi có thuộc nhóm `optionId` không. */
   belongsTo: (row: T, optionId: string) => boolean;
 };
