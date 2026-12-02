@@ -5,7 +5,13 @@ import { CircleCheck, CircleAlert, GripVertical, LoaderCircle } from "lucide-rea
 
 import { StatusPopup } from "@/shared/components/StatusPopup";
 
-import type { DataExplorerColumn, DataExplorerLoadPage, DataExplorerReorder } from "./data-explorer.types";
+import type {
+  DataExplorerColumn,
+  DataExplorerDetail,
+  DataExplorerLoadPage,
+  DataExplorerReorder,
+} from "./data-explorer.types";
+import { DataExplorerDetailPanel } from "./DataExplorerDetailPanel";
 import { DataExplorerTable } from "./DataExplorerTable";
 import { DataExplorerToolbar } from "./DataExplorerToolbar";
 import { useDataExplorer } from "./useDataExplorer";
@@ -13,6 +19,8 @@ import { useDataExplorerReorder } from "./useDataExplorerReorder";
 
 export type {
   DataExplorerColumn,
+  DataExplorerDetail,
+  DataExplorerDetailTab,
   DataExplorerLoadPage,
   DataExplorerPage,
   DataExplorerPageQuery,
@@ -70,6 +78,11 @@ export type DataExplorerProps<T> = {
    * có Hoàn tác. Tự khóa khi đang tìm kiếm hoặc sắp theo cột (thứ tự trên màn khi đó không phải thứ tự thật).
    */
   reorder?: DataExplorerReorder<T>;
+  /**
+   * Master–detail: bấm một dòng thì các bảng liên quan của dòng đó hiện ngay dưới bảng chính (tab), không rời danh sách.
+   * Không truyền = màn danh sách như cũ.
+   */
+  detail?: DataExplorerDetail<T>;
 };
 
 /**
@@ -101,6 +114,7 @@ export function DataExplorer<T>({
   totalLabel = "bản ghi",
   initialSearchTerm,
   reorder,
+  detail,
 }: DataExplorerProps<T>) {
   const canReorderMode = Boolean(reorder) && !loadPage;
   const ordering = useDataExplorerReorder({ rows, getRowId, reorder: canReorderMode ? reorder : undefined });
@@ -122,6 +136,11 @@ export function DataExplorer<T>({
       : explorer.sort
         ? "Bỏ sắp xếp theo cột (bấm tiêu đề cột tới khi hết mũi tên) để kéo-thả."
         : reorder?.disabledReason;
+
+  const [activeRowId, setActiveRowId] = useState<string | number | null>(null);
+  // Dòng đang chọn có thể biến mất khỏi danh sách (đổi bộ lọc, tìm kiếm...) — khi đó coi như chưa chọn.
+  const activeRow =
+    detail && activeRowId !== null ? (explorer.visibleRows.find((row) => getRowId(row) === activeRowId) ?? null) : null;
 
   const [pendingDeleteRow, setPendingDeleteRow] = useState<T | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -222,6 +241,11 @@ export function DataExplorer<T>({
           onToggleVisible={explorer.toggleVisibleSelection}
           editHref={editHref}
           onRequestDelete={onDelete ? setPendingDeleteRow : undefined}
+          activeRowId={activeRow ? activeRowId : null}
+          onRowClick={
+            detail ? (row) => setActiveRowId((current) => (current === getRowId(row) ? null : getRowId(row))) : undefined
+          }
+          hasDetailPanel={Boolean(detail)}
           reorder={
             canReorderMode
               ? { enabled: !reorderBlockedReason, disabledHint: reorderBlockedReason, onMove: ordering.move }
@@ -244,6 +268,8 @@ export function DataExplorer<T>({
           </span>
         )}
       </div>
+
+      {detail && <DataExplorerDetailPanel<T> detail={detail} row={activeRow} />}
 
       <StatusPopup
         open={pendingDeleteRow !== null}
