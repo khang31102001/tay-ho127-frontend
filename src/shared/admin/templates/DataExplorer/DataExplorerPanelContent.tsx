@@ -25,7 +25,7 @@ export function DataExplorerPanelContent<T>({
   counts,
   filters,
 }: DataExplorerPanelContentProps<T>) {
-  const entries = groups ? [{ id: "all", label: "Tất cả" }, ...groups.options] : [];
+  const entries: { id: string; label: string; indent?: number }[] = groups ? [{ id: "all", label: "Tất cả" }, ...groups.options] : [];
 
   return (
     <div className="flex min-h-full flex-col">
@@ -43,6 +43,7 @@ export function DataExplorerPanelContent<T>({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => onSelectGroup(entry.id)}
+                style={entry.indent ? { paddingLeft: 10 + entry.indent * 14 } : undefined}
                 className={`flex h-8 items-center gap-2 rounded-admin px-2.5 text-left text-admin-base outline-none transition-colors duration-admin focus-visible:ring-2 focus-visible:ring-admin-focus ${
                   isSelected
                     ? "bg-admin-subtle font-semibold text-admin-text"
