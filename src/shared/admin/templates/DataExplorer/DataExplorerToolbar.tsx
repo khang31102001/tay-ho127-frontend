@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { ChevronDown, Filter, Plus, Search } from "lucide-react";
+import { ChevronDown, Filter, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { adminButtonClassName, adminControlClassName } from "../formFieldClassName";
@@ -12,16 +11,15 @@ type DataExplorerToolbarProps = {
   searchPlaceholder: string;
   onSearchChange: (value: string) => void;
   onSearchSubmit: () => void;
+  /** Ô chọn nhóm dữ liệu — chỉ khi panel Nhóm dữ liệu đang ẩn/không có. */
+  groupSelector?: ReactNode;
   filters?: ReactNode;
   advancedFilters?: ReactNode;
   quickActions?: ReactNode;
-  utilities?: ReactNode;
-  createHref?: string;
-  createLabel: string;
 };
 
 /**
- * Thanh công cụ ERP của Explorer: [tìm kiếm + kính lúp] [bộ lọc] [Nâng cao] [hành động nhanh] [Tiện ích ▾] ... [Tạo mới].
+ * Thanh tìm kiếm/lọc của Explorer: [tìm kiếm + kính lúp] [bộ lọc] [Nâng cao] [hành động nhanh] [Tiện ích ▾]. Nút Thêm/Sửa/Xóa nằm ở thanh lệnh phía trên (DataExplorer).
  * Mỗi khối chỉ hiện khi module truyền vào — template không tự thêm chức năng nghiệp vụ.
  */
 export function DataExplorerToolbar({
@@ -29,12 +27,10 @@ export function DataExplorerToolbar({
   searchPlaceholder,
   onSearchChange,
   onSearchSubmit,
+  groupSelector,
   filters,
   advancedFilters,
   quickActions,
-  utilities,
-  createHref,
-  createLabel,
 }: DataExplorerToolbarProps) {
   const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
   const advancedPanelId = useId();
@@ -67,6 +63,8 @@ export function DataExplorerToolbar({
           </button>
         </form>
 
+        {groupSelector}
+
         {filters}
 
         {advancedFilters && (
@@ -84,14 +82,6 @@ export function DataExplorerToolbar({
 
         {quickActions}
 
-        {utilities && <UtilitiesMenu>{utilities}</UtilitiesMenu>}
-
-        {createHref && (
-          <Link href={createHref} className={`${adminButtonClassName.primary} sm:ml-auto`}>
-            <Plus className="size-4" aria-hidden="true" />
-            {createLabel}
-          </Link>
-        )}
       </div>
 
       {advancedFilters && (
@@ -108,10 +98,11 @@ export function DataExplorerToolbar({
 }
 
 /**
- * Menu "Tiện ích". Nội dung luôn được mount (chỉ ẩn bằng `hidden`) vì các mục như Nhập file giữ state và dialog
+ * Menu thả xuống "Thao tác" trên thanh lệnh của Explorer (xuất danh sách, nhập file, thao tác theo dòng đang chọn...).
+ * Nội dung luôn được mount (chỉ ẩn bằng `hidden`) vì các mục như Nhập file giữ state và dialog
  * (render qua portal) bên trong — unmount khi đóng menu sẽ làm mất dialog đang mở.
  */
-function UtilitiesMenu({ children }: { children: ReactNode }) {
+export function DataExplorerActionsMenu({ label = "Thao tác", children }: { label?: string; children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -142,9 +133,9 @@ function UtilitiesMenu({ children }: { children: ReactNode }) {
         aria-expanded={isOpen}
         aria-controls={menuId}
         onClick={() => setIsOpen((open) => !open)}
-        className={adminButtonClassName.outline}
+        className={adminButtonClassName.secondary}
       >
-        Tiện ích
+        {label}
         <ChevronDown className="size-4" aria-hidden="true" />
       </button>
 
@@ -181,7 +172,7 @@ export function DataExplorerFilterSelect<TValue extends string>({
       value={value}
       aria-label={ariaLabel}
       onChange={(event) => onChange(event.target.value as TValue)}
-      className={`${adminControlClassName} min-w-[180px] cursor-pointer text-admin-primary`}
+      className={`${adminControlClassName} min-w-[160px] cursor-pointer text-admin-text`}
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

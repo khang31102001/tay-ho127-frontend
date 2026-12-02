@@ -57,11 +57,11 @@ const config: Config= {
       },
       // Typography Admin: cỡ chữ thống nhất cho toolbar/bảng/form.
       fontSize: {
-        "admin-xs": ["12px", "16px"],
-        "admin-sm": ["13px", "18px"],
-        "admin-base": ["14px", "20px"],
-        "admin-lg": ["16px", "22px"],
-        "admin-title": ["20px", "28px"],
+        "admin-xs": ["11px", "14px"],
+        "admin-sm": ["12px", "16px"],
+        "admin-base": ["13px", "18px"],
+        "admin-lg": ["15px", "20px"],
+        "admin-title": ["18px", "26px"],
       },
       height: {
         "admin-control": "var(--admin-control-height)",
